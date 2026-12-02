@@ -57,7 +57,7 @@ export function GarminSyncCard() {
       <h3>Garmin Connect</h3>
       <p className="muted">
         {historyDone
-          ? 'Lo storico è già stato importato. Le uscite nuove arrivano da sole quando apri l\'app.'
+          ? 'Lo storico è già stato importato. Per scaricare le uscite nuove premi Cerca uscite nuove.'
           : 'Scarica da Garmin tutte le tue uscite. Le uscite già presenti vengono saltate.'}
         {lastSync ? ` Ultima sincronizzazione: ${new Date(lastSync).toLocaleString('it-IT')}.` : ''}
       </p>
@@ -131,55 +131,6 @@ export function GarminSyncCard() {
         </div>
       )}
       {fatal && <p className="error">{fatal}</p>}
-    </div>
-  );
-}
-
-/** All'apertura dell'app, se lo storico è già stato importato, cerca in silenzio le uscite nuove. */
-export function GarminAutoSync() {
-  const user = useUser();
-  const [msg, setMsg] = useState<string | null>(null);
-  const busy = useRef(false);
-
-  useEffect(() => {
-    if (!garminConfigured) return;
-    const run = async () => {
-      if (busy.current || document.visibilityState !== 'visible') return;
-      busy.current = true;
-      try {
-        const meta = await getGarminMeta(user.uid);
-        if (!meta.historyDone) return;
-        // non più di una volta ogni 5 minuti
-        if (meta.lastSyncAt && Date.now() - meta.lastSyncAt < 5 * 60_000) return;
-        const p = await syncGarmin(user.uid, 'new', () => {});
-        if (p.imported > 0) scanNewRides(user.uid).catch(() => {});
-        if (p.imported > 0) setMsg(p.imported === 1 ? '1 uscita nuova da Garmin' : `${p.imported} uscite nuove da Garmin`);
-      } catch {
-        /* silenzioso: si può sempre sincronizzare a mano da Importa */
-      } finally {
-        busy.current = false;
-      }
-    };
-    run();
-    // l'app installata resta aperta in background: cerco anche quando torna in primo piano
-    document.addEventListener('visibilitychange', run);
-    window.addEventListener('focus', run);
-    return () => {
-      document.removeEventListener('visibilitychange', run);
-      window.removeEventListener('focus', run);
-    };
-  }, [user.uid]);
-
-  if (!msg) return null;
-  return (
-    <div className="garmin-toast" role="status">
-      <span>{msg}</span>
-      <Link className="btn small primary" to="/" onClick={() => setMsg(null)}>
-        Vedi
-      </Link>
-      <button className="btn small ghost" onClick={() => setMsg(null)} aria-label="Chiudi">
-        ✕
-      </button>
     </div>
   );
 }
