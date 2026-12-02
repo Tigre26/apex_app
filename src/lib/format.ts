@@ -1,6 +1,8 @@
-const nf0 = new Intl.NumberFormat('it-IT', { maximumFractionDigits: 0 });
-const nf1 = new Intl.NumberFormat('it-IT', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-const nf2 = new Intl.NumberFormat('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+// in italiano Intl non mette il punto delle migliaia sotto i 10.000 (3271): lo voglio sempre (3.271)
+const G = { useGrouping: 'always' } as unknown as Intl.NumberFormatOptions;
+const nf0 = new Intl.NumberFormat('it-IT', { ...G, maximumFractionDigits: 0 });
+const nf1 = new Intl.NumberFormat('it-IT', { ...G, minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const nf2 = new Intl.NumberFormat('it-IT', { ...G, minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 const ok = (v: number | undefined | null): v is number => v != null && Number.isFinite(v);
 export const DASH = '–';
