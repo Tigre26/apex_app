@@ -96,13 +96,13 @@ export function LapsSection({
   );
 
   if (starts === undefined) {
-    if (loading) return <LapsShell><p className="muted">Leggo i giri da Garmin…</p></LapsShell>;
+    if (loading) return <LapsShell><p className="muted">Leggo i lap da Garmin…</p></LapsShell>;
     return (
       <LapsShell>
         <p className="muted section-hint">
           {failed
-            ? 'Non sono riuscito a leggere i giri da Garmin: riprova più tardi.'
-            : "Quest'uscita è stata importata prima che l'app leggesse i giri. Per vederli reimporta il suo file (o lo ZIP dell'export) da Importa: l'uscita non si duplica, si aggiungono solo i giri."}
+            ? 'Non sono riuscito a leggere i lap da Garmin: riprova più tardi.'
+            : "Quest'uscita è stata importata prima che l'app leggesse i lap. Per vederli reimporta il suo file (o lo ZIP dell'export) da Importa: l'uscita non si duplica, si aggiungono solo i lap."}
         </p>
       </LapsShell>
     );
@@ -125,7 +125,7 @@ export function LapsSection({
         <table className="laps-table">
           <thead>
             <tr>
-              <th>Giro</th>
+              <th>Lap</th>
               <th>Tempo</th>
               <th>Km</th>
               <th>km/h</th>
@@ -153,7 +153,7 @@ export function LapsSection({
           </tbody>
         </table>
       </div>
-      <p className="muted section-hint">Tocca un giro per vederne l'analisi e il tratto sulla mappa.</p>
+      <p className="muted section-hint">Tocca un lap per vederne l'analisi e il tratto sulla mappa.</p>
       <div ref={detailRef}>
         {picked != null && laps[picked] && (
           <LapDetail
@@ -174,8 +174,8 @@ function LapsShell({ count, children }: { count?: number; children: ReactNode })
   return (
     <section className="act-section">
       <div className="act-section-head">
-        <h2>Giri</h2>
-        {count ? <span className="muted">{count} giri</span> : null}
+        <h2>Lap</h2>
+        {count ? <span className="muted">{count} lap</span> : null}
       </div>
       {children}
     </section>
@@ -220,7 +220,7 @@ function LapDetail({
   return (
     <div className="lap-detail card">
       <div className="lap-detail-head">
-        <h3>Giro {n}</h3>
+        <h3>Lap {n}</h3>
         <button className="btn small ghost" onClick={onClose}>
           Chiudi
         </button>
