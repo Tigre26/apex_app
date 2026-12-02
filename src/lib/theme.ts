@@ -20,6 +20,7 @@ export const COLOR_DEFS: ColorDef[] = [
   { k: 'bg', l: 'Sfondo', group: 'Interfaccia', css: '--bg' },
   { k: 'card', l: 'Riquadri e finestre', group: 'Interfaccia', css: '--card' },
   { k: 'text', l: 'Testo', group: 'Interfaccia', css: '--text' },
+  { k: 'logo', l: "Icona dell'app", group: 'Interfaccia', css: '--logo' },
   { k: 'track', l: 'Traccia sulla mappa', group: 'Mappe' },
   { k: 'pow', l: 'Potenza', group: 'Grafici' },
   { k: 'hr', l: 'Frequenza cardiaca', group: 'Grafici' },
@@ -40,6 +41,7 @@ export const DEFAULT_COLORS: Record<ThemeName, Record<string, string>> = {
     bg: '#0f1115',
     card: '#1b2029',
     text: '#e8ebf0',
+    logo: '#ff6a2b',
     track: '#ff6a2b',
     pow: '#b16cff',
     hr: '#ff5a5f',
@@ -58,6 +60,7 @@ export const DEFAULT_COLORS: Record<ThemeName, Record<string, string>> = {
     bg: '#f2f3f5',
     card: '#ffffff',
     text: '#16191e',
+    logo: '#ff6a2b',
     track: '#ff5a14',
     pow: '#8e44e8',
     hr: '#e5383b',
@@ -104,6 +107,7 @@ export function applyTheme(mode: ThemeMode = 'dark', colors?: CustomColors) {
   }
   // colori derivati: seguono sfondo, riquadri e testo scelti
   root.classList.toggle('custom-surface', !!(custom.bg || custom.card || custom.text));
+  setFavicon(custom.logo);
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', custom.bg ?? DEFAULT_COLORS[name].bg);
   try {
     localStorage.setItem(LS_KEY, JSON.stringify({ mode, colors }));
@@ -115,6 +119,18 @@ export function applyTheme(mode: ThemeMode = 'dark', colors?: CustomColors) {
     media = window.matchMedia('(prefers-color-scheme: light)');
     media.addEventListener?.('change', () => last.mode === 'auto' && applyTheme(last.mode, last.colors));
   }
+}
+
+/** Icona nella scheda del browser, del colore scelto. */
+function setFavicon(color?: string) {
+  const link = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
+  if (!link) return;
+  if (!color) {
+    link.href = '/icon.svg';
+    return;
+  }
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="${color}"/><path d="M12 48 L28 18 L36 32 L42 24 L54 48 Z" fill="#fff"/><path d="M28 18 L33 27.5 L30 31 L26 26 Z" fill="#fff" fill-opacity=".75"/></svg>`;
+  link.href = 'data:image/svg+xml,' + encodeURIComponent(svg);
 }
 
 /** All'avvio, prima di disegnare: l'ultimo tema usato su questo dispositivo. */
