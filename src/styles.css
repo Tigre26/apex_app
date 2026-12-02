@@ -9,8 +9,8 @@
   --accent2: #ffd400;
   --danger: #ff5a5f;
   --radius: 12px;
-  --hover: var(--hover);
-  --line-soft: var(--line-soft);
+  --hover: #4a5361;
+  --line-soft: #232934;
   --chart-bg: #121419;
   --map-bg: #1d232c;
   --grid-soft: rgba(255,255,255,.14);
@@ -46,6 +46,10 @@
   --hover: color-mix(in srgb, var(--card), var(--text) 25%);
   --muted: color-mix(in srgb, var(--text) 60%, var(--bg));
   --chart-bg: color-mix(in srgb, var(--bg), var(--card) 50%);
+}
+/* bordi scelti dall'utente: anche le righe di separazione più leggere li seguono */
+:root.custom-line {
+  --line-soft: color-mix(in srgb, var(--line) 55%, var(--card));
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--text); }

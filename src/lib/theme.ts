@@ -22,6 +22,7 @@ export const COLOR_DEFS: ColorDef[] = [
   { k: 'bg', l: 'Sfondo', group: 'Interfaccia', css: '--bg' },
   { k: 'card', l: 'Riquadri e finestre', group: 'Interfaccia', css: '--card' },
   { k: 'text', l: 'Testo', group: 'Interfaccia', css: '--text' },
+  { k: 'line', l: 'Bordi e linee di separazione', group: 'Interfaccia', css: '--line' },
   { k: 'logo', l: "Icona dell'app", group: 'Interfaccia', css: '--logo' },
   { k: 'track', l: 'Traccia sulla mappa', group: 'Mappe' },
   { k: 'pow', l: 'Potenza', group: 'Grafici' },
@@ -43,6 +44,7 @@ export const DEFAULT_COLORS: Record<ThemeName, Record<string, string>> = {
     bg: '#0f1115',
     card: '#1b2029',
     text: '#e8ebf0',
+    line: '#2a313d',
     logo: '#ff6a2b',
     track: '#ff6a2b',
     pow: '#b16cff',
@@ -62,6 +64,7 @@ export const DEFAULT_COLORS: Record<ThemeName, Record<string, string>> = {
     bg: '#f2f3f5',
     card: '#ffffff',
     text: '#16191e',
+    line: '#d7dbe1',
     logo: '#ff6a2b',
     track: '#ff5a14',
     pow: '#8e44e8',
@@ -109,6 +112,7 @@ export function applyTheme(mode: ThemeMode = 'dark', colors?: CustomColors) {
   }
   // colori derivati: seguono sfondo, riquadri e testo scelti
   root.classList.toggle('custom-surface', !!(custom.bg || custom.card || custom.text));
+  root.classList.toggle('custom-line', !!custom.line);
   setFavicon(custom.logo);
   setAppIcon(custom.logo, custom.bg ?? DEFAULT_COLORS[name].bg);
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', custom.bg ?? DEFAULT_COLORS[name].bg);
