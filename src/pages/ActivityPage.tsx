@@ -356,7 +356,7 @@ export function xAxis(s: Stream): { x: Float64Array; fmt: (v: number) => string 
   return { x: s.t, fmt: (v) => duration(v) };
 }
 
-/** Sezioni Potenza, Dislivello, Velocità e FC: grafico scorribile e, sotto, media e massima. */
+/** Sezioni Potenza, Dislivello, Velocità, FC e Cadenza: grafico scorribile e, sotto, media e massima. */
 function Sections({ act, stream, derived, onScrub }: { act: Activity; stream: Stream; derived: Derived; onScrub: (i: number | null) => void }) {
   const { settings } = useSettings();
   const all = useMemo(() => rangeStats(stream, derived), [stream, derived]);
@@ -366,6 +366,20 @@ function Sections({ act, stream, derived, onScrub }: { act: Activity; stream: St
   const power = useMemo(() => (stream.pow ? sm(stream.pow, 5) : null), [stream]);
   const speed = useMemo(() => (stream.spd ? sm(stream.spd.map((v) => v * 3.6), 5) : null), [stream]);
   const hr = useMemo(() => (stream.hr ? sm(stream.hr, 3) : null), [stream]);
+  const cad = useMemo(() => (stream.cad ? sm(stream.cad, 3) : null), [stream]);
+  // cadenza massima (oltre 200 rpm sono letture sbagliate) e tempo passato a pedalare
+  const cadInfo = useMemo(() => {
+    const c = stream.cad;
+    if (!c) return null;
+    let max = 0;
+    let pedal = 0;
+    for (let i = 1; i < stream.n; i++) {
+      const dt = stream.t[i] - stream.t[i - 1];
+      if (c[i] > max && c[i] <= 200) max = c[i];
+      if (c[i] > 0 && dt > 0 && dt <= 10) pedal += dt;
+    }
+    return { max, pedal };
+  }, [stream]);
   const alt = derived.altS ?? stream.alt;
   const altRange = useMemo(() => {
     if (!alt) return null;
@@ -424,6 +438,17 @@ function Sections({ act, stream, derived, onScrub }: { act: Activity; stream: St
             <Stat v={n0(all.avgHr)} u="bpm" l="Media" />
             <Stat v={n0(all.maxHr)} u="bpm" l="Massima" />
             {settings.maxHr ? <Stat v={n0((all.avgHr / settings.maxHr) * 100)} u="%" l="Della FC max" /> : null}
+          </div>
+        </Section>
+      )}
+      {cad && cadInfo && (
+        <Section title="Cadenza">
+          {chart({ key: 'cad', label: 'Cadenza', unit: 'rpm', color: CHART_COLORS.cad, values: cad, fmt: n0, avg: all.avgCad, zero: true })}
+          <div className="stat-grid">
+            <Stat v={n0(all.avgCad)} u="rpm" l="Media (pedalando)" />
+            <Stat v={n0(cadInfo.max)} u="rpm" l="Massima" />
+            <Stat v={duration(cadInfo.pedal)} l="Tempo pedalato" />
+            {all.moving > 0 ? <Stat v={n0(Math.min(100, (cadInfo.pedal / all.moving) * 100))} u="%" l="Del tempo in movimento" /> : null}
           </div>
         </Section>
       )}
