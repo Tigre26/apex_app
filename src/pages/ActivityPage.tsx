@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import BackButton from '../components/BackButton';
+import { LapsSection } from '../components/Laps';
 import { useUser } from '../auth';
 import { allActivities, deleteActivity, getActivity, loadStream, renameActivity } from '../lib/db';
 import type { Activity } from '../lib/types';
@@ -103,6 +104,7 @@ export function ActivityPage() {
       {stream && derived ? (
         <>
           <ActivitySegments act={act} stream={stream} onPick={showOnMap} />
+          <LapsSection act={act} stream={stream} derived={derived} onPick={setSelection} />
           <Sections act={act} stream={stream} derived={derived} onScrub={hover} />
           {act.hasPower && act.powerCurve && <ActivityPowerCurve act={act} />}
           <Analysis act={act} stream={stream} derived={derived} selection={selection} setSelection={setSelection} onHover={hover} />

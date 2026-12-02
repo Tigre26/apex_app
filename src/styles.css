@@ -558,3 +558,18 @@ body.no-scroll { overflow: hidden; }
 .back-btn svg { flex: none; }
 .act-top-map > .back-btn { margin: .75rem 0 .5rem .75rem; }
 .act-top-map > .back-btn.on-map { position: absolute; top: .7rem; left: .7rem; margin: 0; z-index: 600; background: color-mix(in srgb, var(--card) 88%, transparent); box-shadow: 0 3px 12px rgba(0,0,0,.35); }
+
+/* ---------- Giri (lap) ---------- */
+.laps-wrap { overflow-x: auto; margin: 0 -.25rem; }
+.laps-table { width: 100%; border-collapse: collapse; font-size: .9rem; font-variant-numeric: tabular-nums; }
+.laps-table th { font-size: .72rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); text-align: right; padding: .35rem .4rem; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.laps-table td { text-align: right; padding: .5rem .4rem; border-bottom: 1px solid var(--line-soft); white-space: nowrap; }
+.laps-table th:first-child, .laps-table td:first-child { text-align: left; }
+.laps-table tbody tr { cursor: pointer; }
+.laps-table tbody tr:hover td { background: var(--bg2); }
+.laps-table tbody tr.on td { background: color-mix(in srgb, var(--accent2) 16%, transparent); }
+.laps-table tbody tr.on td:first-child { box-shadow: inset 3px 0 0 var(--accent2); }
+.lap-detail { margin-top: .75rem; padding: .8rem .9rem; }
+.lap-detail-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: .3rem; }
+.lap-detail-head h3 { margin: 0; }
+.lap-detail .stat-grid { border-top: 0; }

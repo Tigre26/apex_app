@@ -11,6 +11,7 @@ export interface SummaryInput {
   subSport?: string;
   device?: string;
   totalAscent?: number;
+  laps?: number[];
   name?: string;
   source: ActivitySource;
   sourceRef?: string;
@@ -41,6 +42,8 @@ export function summarize(inp: SummaryInput): Omit<Activity, 'streamParts' | 'st
     samples: s.n,
   };
   if (inp.sourceRef) a.sourceRef = inp.sourceRef;
+  // un giro solo è l'uscita intera: non serve
+  a.laps = inp.laps && inp.laps.length >= 2 ? inp.laps : [];
   if (inp.subSport) a.subSport = inp.subSport;
   if (inp.device) a.device = inp.device;
   if (inp.tzOffset != null) a.tzOffset = inp.tzOffset;

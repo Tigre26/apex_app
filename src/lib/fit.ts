@@ -10,6 +10,8 @@ export interface ParsedFit {
   subSport?: string;
   device?: string;
   totalAscent?: number;
+  /** Inizio di ogni giro (lap), in secondi dall'inizio della registrazione. */
+  laps?: number[];
 }
 
 export class NotAnActivityError extends Error {}
@@ -155,8 +157,17 @@ export function parseFit(bytes: Uint8Array): ParsedFit {
   const product = (fileId as { garminProduct?: string; product?: number | string } | undefined)?.garminProduct ?? fileId?.product;
   const device = [fileId?.manufacturer, product].filter((x) => x != null && x !== '').join(' ') || undefined;
 
+  // giri (lap) registrati sul dispositivo: tasto Lap o giro automatico
+  const lapStarts = (messages.lapMesgs ?? [])
+    .map((l) => (l.startTime instanceof Date ? Math.max(0, Math.round((+l.startTime / 1000 - t0) * 10) / 10) : NaN))
+    .filter((v) => Number.isFinite(v) && v < t[n - 1])
+    .sort((a, b) => a - b)
+    .filter((v, i, a) => i === 0 || v - a[i - 1] >= 1);
+  if (lapStarts.length) lapStarts[0] = 0;
+
   return {
     stream,
+    laps: lapStarts,
     startTime: Math.round(+startDate / 1000),
     tzOffset,
     sport: String(session?.sport ?? 'generic'),

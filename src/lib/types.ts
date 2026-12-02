@@ -42,6 +42,11 @@ export interface Activity {
   bbox?: [number, number, number, number];
   /** Traccia semplificata per le anteprime: [lat, lng, lat, lng, ...] */
   preview?: number[];
+  /**
+   * Inizio di ogni giro (lap) in secondi dall'inizio dello stream. [] = nessun giro;
+   * assente = uscita importata prima che l'app leggesse i giri.
+   */
+  laps?: number[];
   /** Celle geografiche attraversate (vedi lib/cells.ts). */
   cells?: number[];
   streamParts: number;

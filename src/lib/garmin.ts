@@ -4,6 +4,7 @@ import { auth, db } from '../firebase';
 import cfg from '../garmin-config.json';
 import { allStartTimes, notifyActivitiesChanged, saveActivity } from './db';
 import { ParsePool } from './parseClient';
+import type { Activity } from './types';
 
 export const garminProxyUrl: string = (cfg.proxyUrl || '').replace(/\/+$/, '');
 export const garminConfigured = !!garminProxyUrl;
@@ -276,5 +277,40 @@ async function firstFit(blob: Blob): Promise<Uint8Array | null> {
     return null;
   } finally {
     await reader.close();
+  }
+}
+
+const ymd = (sec: number) => new Date(sec * 1000).toISOString().slice(0, 10);
+
+/**
+ * Giri (lap) di un'uscita importata prima che l'app li leggesse: riscarico da Garmin il file originale.
+ * Restituisce [] se Garmin non ha l'uscita o non ci sono giri; lancia un errore se Garmin non risponde.
+ */
+export async function fetchGarminLaps(act: Activity): Promise<number[]> {
+  let id = act.source === 'garmin' && act.sourceRef && /^\d+$/.test(act.sourceRef) ? act.sourceRef : null;
+  if (!id) {
+    // uscita arrivata da file: la cerco fra quelle di Garmin dello stesso giorno (±1)
+    const day = act.startTime + (act.tzOffset ?? 0);
+    const res = await call(`/api/activities?startDate=${ymd(day - 86400)}&endDate=${ymd(day + 86400)}&limit=50`);
+    const list = (await res.json()) as GarminActivity[];
+    const hit = Array.isArray(list)
+      ? list.find((a) => a && typeof a.activityId === 'number' && Math.abs((startOf(a) ?? -1e12) - act.startTime) <= DUP_WINDOW)
+      : undefined;
+    if (!hit) return [];
+    id = String(hit.activityId);
+  }
+  const res = await call(`/api/activity/${id}/file`);
+  const fit = await firstFit(await res.blob());
+  if (!fit) return [];
+  const pool = new ParsePool(1);
+  try {
+    const own = fit.byteOffset === 0 && fit.byteLength === fit.buffer.byteLength ? fit : fit.slice();
+    const parsed = await pool.parse(`garmin-${id}.fit`, own);
+    if (!parsed.ok) return [];
+    // stesso inizio dell'uscita salvata: altrimenti i tempi dei giri non tornerebbero
+    if (Math.abs(parsed.summary.startTime - act.startTime) > 2) return [];
+    return parsed.summary.laps ?? [];
+  } finally {
+    pool.terminate();
   }
 }

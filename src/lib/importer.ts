@@ -1,6 +1,7 @@
 import { BlobReader, BlobWriter, TextWriter, Uint8ArrayWriter, ZipReader, configure, type Entry } from '@zip.js/zip.js';
 import { ParsePool } from './parseClient';
-import { allStartTimes, notifyActivitiesChanged, saveActivity } from './db';
+import { allActivities, notifyActivitiesChanged, saveActivity, updateActivity } from './db';
+import type { Activity } from './types';
 
 configure({ useWebWorkers: false });
 
@@ -100,20 +101,24 @@ export async function runImport(
   prog.current = undefined;
   emit();
 
-  const existing = await allStartTimes(uid);
-  const isDup = (t: number) => {
+  const saved = await allActivities(uid, true);
+  const byStart = new Map<number, Activity>(saved.map((a) => [a.startTime, a]));
+  const existing = saved.map((a) => a.startTime).sort((a, b) => a - b);
+  /** Inizio dell'uscita già presente a meno di 2 minuti, se c'è. */
+  const dupOf = (t: number): number | null => {
     // ricerca binaria del più vicino
     let lo = 0;
     let hi = existing.length - 1;
     while (lo <= hi) {
       const mid = (lo + hi) >> 1;
       const d = existing[mid] - t;
-      if (Math.abs(d) <= DUP_WINDOW) return true;
+      if (Math.abs(d) <= DUP_WINDOW) return existing[mid];
       if (d < 0) lo = mid + 1;
       else hi = mid - 1;
     }
-    return false;
+    return null;
   };
+  const isDup = (t: number) => dupOf(t) != null;
   const addExisting = (t: number) => {
     let i = existing.length;
     while (i > 0 && existing[i - 1] > t) i--;
@@ -137,6 +142,12 @@ export async function runImport(
           else prog.errors.push({ name: baseName(item.name), error: res.error });
         } else if (isDup(res.summary.startTime)) {
           prog.duplicates++;
+          // uscita importata prima che l'app leggesse i giri: li aggiungo (stesso inizio, quindi stessi tempi)
+          const old = byStart.get(dupOf(res.summary.startTime)!);
+          if (old && old.laps === undefined && res.summary.laps && Math.abs(old.startTime - res.summary.startTime) < 2) {
+            old.laps = res.summary.laps;
+            await updateActivity(uid, old.id, { laps: res.summary.laps }).catch(() => {});
+          }
         } else {
           addExisting(res.summary.startTime);
           const csvName = names.get(item.name) ?? names.get(baseName(item.name));
