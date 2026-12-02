@@ -611,3 +611,16 @@ body.no-scroll { overflow: hidden; }
 .maint-banner { display: block; color: var(--text); text-decoration: none; border-color: var(--accent2); margin-top: 0; }
 .maint-banner ul { margin: .3rem 0 0; padding-left: 1.1rem; }
 .maint-banner li.late { color: var(--danger); }
+
+/* Km e dislivello per periodo */
+.volume-controls { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: space-between; margin-bottom: .7rem; }
+.volume-title { font-weight: 600; margin-bottom: .4rem; text-transform: capitalize; }
+.volume-chart { width: 100%; height: auto; display: block; margin-top: .8rem; overflow: visible; }
+.volume-bar { cursor: pointer; }
+.volume-bar rect + rect { fill: color-mix(in srgb, var(--accent) 45%, transparent); }
+.volume-bar.on rect + rect { fill: var(--accent); }
+.volume-x { font-size: 12px; fill: var(--muted); }
+.volume-bar.on .volume-x { fill: var(--text); font-weight: 600; }
+.volume-val { font-size: 12px; fill: var(--text); font-weight: 600; }
+.volume-avg { stroke: var(--muted); stroke-dasharray: 4 4; stroke-width: 1; }
+.volume-avg-l { font-size: 11px; fill: var(--muted); }

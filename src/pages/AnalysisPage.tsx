@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { VolumeSection } from '../components/Volume';
 import { useUser } from '../auth';
 import { allActivities } from '../lib/db';
 import { needsPowerBackfill, runPowerBackfill, watchBackfill, type BackfillProgress } from '../lib/powerBackfill';
@@ -116,13 +117,18 @@ function ftpFrom(p8: number, p16: number) {
 export function AnalysisPage() {
   const user = useUser();
   const [acts, setActs] = useState<Activity[] | null>(null);
+  const [all, setAll] = useState<Activity[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   const [bf, setBf] = useState<BackfillProgress | null>(null);
 
   useEffect(() => {
     let alive = true;
-    const load = () => allActivities(user.uid).then((l) => l.filter((a) => a.hasPower && a.powerCurve && isBike(a)));
+    const load = () =>
+      allActivities(user.uid).then((l) => {
+        if (alive) setAll(l);
+        return l.filter((a) => a.hasPower && a.powerCurve && isBike(a));
+      });
     load()
       .then((l) => {
         if (!alive) return;
@@ -157,13 +163,13 @@ export function AnalysisPage() {
           <p className="muted">Puoi usare l'app nel frattempo: alla fine la pagina si aggiorna da sola.</p>
         </div>
       )}
-      <AnalysisView acts={acts} />
+      <AnalysisView acts={acts} all={all} />
     </>
   );
 }
 
 /** Il contenuto della pagina, date le uscite con la potenza. */
-export function AnalysisView({ acts }: { acts: Activity[] }) {
+export function AnalysisView({ acts, all }: { acts: Activity[]; all?: Activity[] }) {
   const { settings } = useSettings();
   const [shown, setShown] = useState<Record<PeriodKey, boolean>>({ all: true, weeks: true, year: true });
 
@@ -197,12 +203,20 @@ export function AnalysisView({ acts }: { acts: Activity[] }) {
 
   if (acts.length === 0)
     return (
+      <div className="analysis-page">
+      {all?.length ? (
+        <>
+          <h1>Analisi</h1>
+          <VolumeSection acts={all} />
+        </>
+      ) : null}
       <div className="empty-state">
         <h2>Nessuna uscita con la potenza</h2>
         <p className="muted">L'analisi della potenza usa le uscite in bici registrate con un misuratore di potenza.</p>
         <Link className="btn primary" to="/importa">
           Importa uscite
         </Link>
+      </div>
       </div>
     );
 
@@ -214,6 +228,7 @@ export function AnalysisView({ acts }: { acts: Activity[] }) {
   return (
     <div className="analysis-page">
       <h1>Analisi</h1>
+      {all?.length ? <VolumeSection acts={all} /> : null}
       <section className="act-section">
         <div className="act-section-head">
           <h2>Profilo di potenza</h2>
