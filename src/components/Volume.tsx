@@ -98,9 +98,9 @@ export function VolumeSection({ acts }: { acts: Activity[] }) {
 
   // grafico
   const W = 640;
-  const H = 180;
-  const top = 18;
-  const bottom = 22;
+  const H = 210;
+  const top = 34;
+  const bottom = 30;
   const n = buckets.length;
   const slot = W / n;
   const bw = Math.min(46, slot * 0.68);
@@ -174,7 +174,7 @@ export function VolumeSection({ acts }: { acts: Activity[] }) {
         {avg > 0 && (
           <g>
             <line x1={0} x2={W} y1={y(avg)} y2={y(avg)} className="volume-avg" />
-            <text x={W - 2} y={y(avg) - 4} textAnchor="end" className="volume-avg-l">
+            <text x={2} y={y(avg) - 7} textAnchor="start" className="volume-avg-l">
               media {fmtV(avg)} {unit}
             </text>
           </g>
@@ -188,11 +188,11 @@ export function VolumeSection({ acts }: { acts: Activity[] }) {
               <rect x={i * slot} y={0} width={slot} height={H} fill="transparent" />
               {v > 0 && <rect x={x} y={y(v)} width={bw} height={Math.max(1.5, H - bottom - y(v))} rx={3} />}
               {on && v > 0 && (
-                <text x={x + bw / 2} y={y(v) - 4} textAnchor="middle" className="volume-val">
+                <text x={x + bw / 2} y={y(v) - 7} textAnchor="middle" className="volume-val">
                   {fmtV(v)}
                 </text>
               )}
-              <text x={i * slot + slot / 2} y={H - 6} textAnchor="middle" className="volume-x">
+              <text x={i * slot + slot / 2} y={H - 7} textAnchor="middle" className="volume-x">
                 {b.label}
               </text>
             </g>

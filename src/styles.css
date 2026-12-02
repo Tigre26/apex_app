@@ -619,8 +619,8 @@ body.no-scroll { overflow: hidden; }
 .volume-bar { cursor: pointer; }
 .volume-bar rect + rect { fill: color-mix(in srgb, var(--accent) 45%, transparent); }
 .volume-bar.on rect + rect { fill: var(--accent); }
-.volume-x { font-size: 12px; fill: var(--muted); }
+.volume-x { font-size: 17px; fill: var(--muted); }
 .volume-bar.on .volume-x { fill: var(--text); font-weight: 600; }
-.volume-val { font-size: 12px; fill: var(--text); font-weight: 600; }
-.volume-avg { stroke: var(--muted); stroke-dasharray: 4 4; stroke-width: 1; }
-.volume-avg-l { font-size: 11px; fill: var(--muted); }
+.volume-val { font-size: 22px; fill: var(--text); font-weight: 600; }
+.volume-avg { stroke: var(--muted); stroke-dasharray: 6 5; stroke-width: 1.5; }
+.volume-avg-l { font-size: 19px; fill: var(--muted); font-weight: 600; paint-order: stroke; stroke: var(--bg); stroke-width: 4px; }
