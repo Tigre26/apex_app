@@ -12,6 +12,7 @@ import { Avatar, SportIcon } from '../components/Avatar';
 import { effortsForActivity, type ActivityEffort } from '../lib/segments';
 import { ActivityChart, type Range, type XMode } from '../components/ActivityChart';
 import { ActivityMap, type MapHandle } from '../components/ActivityMap';
+import { BikePicker } from '../components/Bikes';
 import { CHART_COLORS, ScrubChart, type ChartSeries } from '../components/ScrubChart';
 import { StaticMap } from '../components/StaticMap';
 import { useSettings } from '../settings';
@@ -94,6 +95,7 @@ export function ActivityPage() {
           await renameActivity(user.uid, act.id, name);
           setAct({ ...act, name });
         }}
+        onBike={setAct}
         onDelete={async () => {
           await deleteActivity(user.uid, act);
           navigate('/', { replace: true });
@@ -132,7 +134,9 @@ function ActivityHeader({
   act,
   onRename,
   onDelete,
+  onBike,
 }: {
+  onBike: (a: Activity) => void;
   act: Activity;
   onRename: (n: string) => Promise<void>;
   onDelete: () => Promise<void>;
@@ -172,6 +176,7 @@ function ActivityHeader({
             {act.name}
           </h1>
         )}
+        <BikePicker act={act} onChange={onBike} />
         <div className="activity-tags">
           <span>
             <SportIcon sport={act.sport} /> {sportFull(act.sport, act.subSport)}

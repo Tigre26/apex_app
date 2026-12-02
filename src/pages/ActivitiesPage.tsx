@@ -9,6 +9,7 @@ import { Link } from "react-router-dom";
 import type { User } from "firebase/auth";
 import { useUser } from "../auth";
 import { ACTIVITIES_CHANGED, allActivities } from "../lib/db";
+import { MaintenanceBanner } from "../components/Bikes";
 import { matches, searchText } from "../lib/search";
 import type { Activity } from "../lib/types";
 import {
@@ -147,6 +148,7 @@ export function ActivitiesPage() {
 
   return (
     <div className="feed">
+      <MaintenanceBanner />
       <div className="feed-search">
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <circle

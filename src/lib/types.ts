@@ -13,6 +13,8 @@ export interface Activity {
   name: string;
   sport: string;
   subSport?: string;
+  /** Bici usata (id di Settings.bikes, o "none"); assente = la predefinita, se è un'uscita in bici. */
+  bikeId?: string;
   device?: string;
   /** Inizio, secondi epoch UTC. */
   startTime: number;
@@ -69,6 +71,31 @@ export interface Settings {
   colors?: CustomColors;
   /** Colori creati dall'utente, da riusare su altri dettagli (più recenti prima). */
   palette?: string[];
+  /** Le mie bici, con i km e le manutenzioni. */
+  bikes?: Bike[];
+}
+
+/** Manutenzione da ripetere ogni tot km (catena, gomme...). */
+export interface Reminder {
+  id: string;
+  name: string;
+  everyKm: number;
+  /** Km totali della bici quando è stata fatta l'ultima volta. */
+  doneKm: number;
+  /** Scadenza (km) per cui è già partita la notifica. */
+  notifiedDue?: number;
+}
+
+export interface Bike {
+  id: string;
+  name: string;
+  /** Km della bici alla data di partenza. */
+  startKm: number;
+  /** Data di partenza (secondi): da qui si sommano le uscite. */
+  since: number;
+  isDefault?: boolean;
+  retired?: boolean;
+  reminders?: Reminder[];
 }
 
 

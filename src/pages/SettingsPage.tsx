@@ -4,6 +4,7 @@ import { useMapStyle, useSettings } from '../settings';
 import { MAP_STYLES } from '../lib/mapStyles';
 import { applyTheme, COLOR_DEFS, DEFAULT_COLORS, resolveTheme, type CustomColors, type ThemeMode, type ThemeName } from '../lib/theme';
 import type { Settings } from '../lib/types';
+import { BikesCard } from '../components/Bikes';
 
 export function SettingsPage() {
   const user = useUser();
@@ -13,6 +14,10 @@ export function SettingsPage() {
   const [weight, setWeight] = useState('');
   const [maxHr, setMaxHr] = useState('');
   const [saved, setSaved] = useState(false);
+  // dal riquadro delle manutenzioni nella home: porto alla sezione bici
+  useEffect(() => {
+    if (location.hash === '#bici') requestAnimationFrame(() => document.getElementById('bici')?.scrollIntoView({ block: 'start' }));
+  }, []);
 
   useEffect(() => {
     setFtp(settings.ftp ? String(settings.ftp) : '');
@@ -56,6 +61,7 @@ export function SettingsPage() {
         </label>
         <button className="btn primary">{saved ? 'Salvato' : 'Salva'}</button>
       </form>
+      <BikesCard />
       <ThemeCard settings={settings} save={save} />
       <div className="card form">
         <h3>Mappa predefinita</h3>
