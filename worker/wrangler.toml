@@ -9,6 +9,6 @@ workers_dev = true
 # UID del proprietario dell'app (lo stesso di firestore.rules).
 OWNER_UID = "7T1ZrO15RVeD9LngTXcgAe4EZpV2"
 FIREBASE_PROJECT_ID = "apex-e82a8"
-ALLOWED_ORIGINS = "https://apex-e82a8.web.app,https://apex-e82a8.firebaseapp.com,http://localhost:5173"
+ALLOWED_ORIGINS = "https://apexride.web.app,https://apexride.firebaseapp.com,https://apex-e82a8.web.app,https://apex-e82a8.firebaseapp.com,http://localhost:5173"
 
 # Segreto (non sta qui): GARMIN_API_KEY, impostato con "npx wrangler secret put GARMIN_API_KEY".
