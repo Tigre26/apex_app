@@ -149,8 +149,8 @@ export function GarminAutoSync() {
       try {
         const meta = await getGarminMeta(user.uid);
         if (!meta.historyDone) return;
-        // non più di una volta ogni 2 minuti
-        if (meta.lastSyncAt && Date.now() - meta.lastSyncAt < 2 * 60_000) return;
+        // non più di una volta ogni 5 minuti
+        if (meta.lastSyncAt && Date.now() - meta.lastSyncAt < 5 * 60_000) return;
         const p = await syncGarmin(user.uid, 'new', () => {});
         if (p.imported > 0) scanNewRides(user.uid).catch(() => {});
         if (p.imported > 0) setMsg(p.imported === 1 ? '1 uscita nuova da Garmin' : `${p.imported} uscite nuove da Garmin`);
