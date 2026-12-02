@@ -139,24 +139,35 @@ export function GarminSyncCard() {
 export function GarminAutoSync() {
   const user = useUser();
   const [msg, setMsg] = useState<string | null>(null);
-  const started = useRef(false);
+  const busy = useRef(false);
 
   useEffect(() => {
-    if (!garminConfigured || started.current) return;
-    started.current = true;
-    (async () => {
+    if (!garminConfigured) return;
+    const run = async () => {
+      if (busy.current || document.visibilityState !== 'visible') return;
+      busy.current = true;
       try {
         const meta = await getGarminMeta(user.uid);
         if (!meta.historyDone) return;
-        // non più di una volta ogni 10 minuti
-        if (meta.lastSyncAt && Date.now() - meta.lastSyncAt < 10 * 60_000) return;
+        // non più di una volta ogni 2 minuti
+        if (meta.lastSyncAt && Date.now() - meta.lastSyncAt < 2 * 60_000) return;
         const p = await syncGarmin(user.uid, 'new', () => {});
         if (p.imported > 0) scanNewRides(user.uid).catch(() => {});
         if (p.imported > 0) setMsg(p.imported === 1 ? '1 uscita nuova da Garmin' : `${p.imported} uscite nuove da Garmin`);
       } catch {
         /* silenzioso: si può sempre sincronizzare a mano da Importa */
+      } finally {
+        busy.current = false;
       }
-    })();
+    };
+    run();
+    // l'app installata resta aperta in background: cerco anche quando torna in primo piano
+    document.addEventListener('visibilitychange', run);
+    window.addEventListener('focus', run);
+    return () => {
+      document.removeEventListener('visibilitychange', run);
+      window.removeEventListener('focus', run);
+    };
   }, [user.uid]);
 
   if (!msg) return null;
