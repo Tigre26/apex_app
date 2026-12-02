@@ -1,6 +1,8 @@
 // Tema chiaro/scuro e colori personalizzati.
 // I colori dell'interfaccia sono variabili CSS; quelli dei grafici e delle mappe si leggono da PALETTE al momento del disegno.
 
+import { setAppIcon } from './appIcon';
+
 export type ThemeMode = 'dark' | 'light' | 'auto';
 export type ThemeName = 'dark' | 'light';
 /** Colori scelti dall'utente, per tema (solo quelli cambiati). */
@@ -108,6 +110,7 @@ export function applyTheme(mode: ThemeMode = 'dark', colors?: CustomColors) {
   // colori derivati: seguono sfondo, riquadri e testo scelti
   root.classList.toggle('custom-surface', !!(custom.bg || custom.card || custom.text));
   setFavicon(custom.logo);
+  setAppIcon(custom.logo, custom.bg ?? DEFAULT_COLORS[name].bg);
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', custom.bg ?? DEFAULT_COLORS[name].bg);
   try {
     localStorage.setItem(LS_KEY, JSON.stringify({ mode, colors }));
