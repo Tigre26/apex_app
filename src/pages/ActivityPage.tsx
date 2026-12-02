@@ -356,7 +356,7 @@ export function xAxis(s: Stream): { x: Float64Array; fmt: (v: number) => string 
   return { x: s.t, fmt: (v) => duration(v) };
 }
 
-/** Sezioni Potenza, Dislivello, Velocità, FC e Cadenza: grafico scorribile e, sotto, media e massima. */
+/** Sezioni Potenza, Dislivello, Velocità, FC, Cadenza e Temperatura: grafico scorribile e, sotto, media e massima. */
 function Sections({ act, stream, derived, onScrub }: { act: Activity; stream: Stream; derived: Derived; onScrub: (i: number | null) => void }) {
   const { settings } = useSettings();
   const all = useMemo(() => rangeStats(stream, derived), [stream, derived]);
@@ -367,6 +367,19 @@ function Sections({ act, stream, derived, onScrub }: { act: Activity; stream: St
   const speed = useMemo(() => (stream.spd ? sm(stream.spd.map((v) => v * 3.6), 5) : null), [stream]);
   const hr = useMemo(() => (stream.hr ? sm(stream.hr, 3) : null), [stream]);
   const cad = useMemo(() => (stream.cad ? sm(stream.cad, 3) : null), [stream]);
+  // la temperatura del sensore oscilla molto: media mobile di 5 minuti
+  const temp = useMemo(() => (stream.temp ? sm(stream.temp, 300) : null), [stream]);
+  const tempRange = useMemo(() => {
+    if (!temp) return null;
+    let lo = Infinity;
+    let hi = -Infinity;
+    for (const v of temp) {
+      if (!Number.isFinite(v)) continue;
+      if (v < lo) lo = v;
+      if (v > hi) hi = v;
+    }
+    return Number.isFinite(lo) ? { lo, hi } : null;
+  }, [temp]);
   // cadenza massima (oltre 200 rpm sono letture sbagliate) e tempo passato a pedalare
   const cadInfo = useMemo(() => {
     const c = stream.cad;
@@ -450,6 +463,17 @@ function Sections({ act, stream, derived, onScrub }: { act: Activity; stream: St
             <Stat v={duration(cadInfo.pedal)} l="Tempo pedalato" />
             {all.moving > 0 ? <Stat v={n0(Math.min(100, (cadInfo.pedal / all.moving) * 100))} u="%" l="Del tempo in movimento" /> : null}
           </div>
+        </Section>
+      )}
+      {temp && tempRange && (
+        <Section title="Temperatura">
+          {chart({ key: 'temp', label: 'Temperatura', unit: '°C', color: CHART_COLORS.temp, values: temp, fmt: n1, avg: all.avgTemp })}
+          <div className="stat-grid">
+            <Stat v={n0(all.avgTemp)} u="°C" l="Media" />
+            <Stat v={n1(tempRange.hi)} u="°C" l="Massima" />
+            <Stat v={n1(tempRange.lo)} u="°C" l="Minima" />
+          </div>
+          <p className="muted section-hint">Media su 5 minuti, per togliere le oscillazioni del sensore.</p>
         </Section>
       )}
     </>

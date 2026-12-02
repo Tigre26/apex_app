@@ -205,4 +205,5 @@ export const CHART_COLORS = {
   get alt() { return PALETTE.alt; },
   get grade() { return PALETTE.alt; },
   get cad() { return PALETTE.cad; },
+  get temp() { return PALETTE.temp; },
 };
