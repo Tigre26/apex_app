@@ -126,13 +126,19 @@ export function ThemeCard({ settings, save }: { settings: Settings; save: (s: Se
   const custom = colors[name] ?? {};
   const timer = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(timer.current), []);
+  // palette "Personalizzati": i colori creati (anche quelli in uso nei due temi)
+  const [pick, setPick] = useState<string | null>(null);
+  const usedColors = (c: CustomColors) => [...Object.values(c.dark ?? {}), ...Object.values(c.light ?? {})].map((v) => v.toLowerCase());
+  const palette = [...new Set([...usedColors(colors), ...(settings.palette ?? [])])].slice(0, 24);
 
   function setColors(next: CustomColors) {
     setDraft(next);
     applyTheme(mode, next);
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => {
-      save({ colors: next }).then(() => setDraft(null));
+      // nella palette vanno solo i colori definitivi (non quelli intermedi mentre si trascina)
+      const pal = [...new Set([...usedColors(next), ...(settings.palette ?? [])])].slice(0, 24);
+      save({ colors: next, palette: pal }).then(() => setDraft(null));
     }, 700);
   }
   function setColor(k: string, v: string | null) {
@@ -159,6 +165,49 @@ export function ThemeCard({ settings, save }: { settings: Settings; save: (s: Se
         {mode === 'auto' ? `Segue il telefono o il computer (ora: ${name === 'light' ? 'chiaro' : 'scuro'}). ` : ''}I colori qui sotto valgono per il
         tema {name === 'light' ? 'chiaro' : 'scuro'}: ogni tema ha i suoi.
       </p>
+      <div className="color-group">
+        <h4>Personalizzati</h4>
+        {palette.length === 0 ? (
+          <p className="muted section-hint">Qui compaiono i colori che crei: potrai usarli anche per altri dettagli.</p>
+        ) : (
+          <>
+            <div className="palette">
+              {palette.map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  className={'palette-swatch' + (pick === c ? ' on' : '')}
+                  style={{ background: c }}
+                  aria-label={`Colore ${c}`}
+                  aria-pressed={pick === c}
+                  onClick={() => setPick(pick === c ? null : c)}
+                />
+              ))}
+            </div>
+            <p className="muted section-hint">
+              {pick ? (
+                <>
+                  Tocca <b>Usa</b> accanto ai dettagli da colorare.{' '}
+                  <button
+                    type="button"
+                    className="link-btn"
+                    onClick={() => {
+                      save({ palette: (settings.palette ?? []).filter((c) => c !== pick) });
+                      setPick(null);
+                    }}
+                    disabled={usedColors(colors).includes(pick)}
+                    title={usedColors(colors).includes(pick) ? 'È in uso: prima cambia i dettagli che lo usano' : undefined}
+                  >
+                    Togli dalla palette
+                  </button>
+                </>
+              ) : (
+                'Tocca un colore per usarlo anche su altri dettagli.'
+              )}
+            </p>
+          </>
+        )}
+      </div>
       {groups.map((g) => (
         <div key={g} className="color-group">
           <h4>{g}</h4>
@@ -170,6 +219,19 @@ export function ThemeCard({ settings, save }: { settings: Settings; save: (s: Se
                 <button type="button" className="color-reset" disabled={!custom[d.k]} onClick={(e) => { e.preventDefault(); setColor(d.k, null); }}>
                   Predefinito
                 </button>
+                {pick && (
+                  <button
+                    type="button"
+                    className="color-use"
+                    disabled={val.toLowerCase() === pick}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      setColor(d.k, pick);
+                    }}
+                  >
+                    <i style={{ background: pick }} /> Usa
+                  </button>
+                )}
                 <input type="color" value={val} onChange={(e) => setColor(d.k, e.target.value)} aria-label={d.l} />
               </label>
             );

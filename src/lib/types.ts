@@ -67,6 +67,8 @@ export interface Settings {
   theme?: ThemeMode;
   /** Colori personalizzati per tema. */
   colors?: CustomColors;
+  /** Colori creati dall'utente, da riusare su altri dettagli (più recenti prima). */
+  palette?: string[];
 }
 
 
