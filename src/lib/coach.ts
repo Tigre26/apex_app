@@ -9,8 +9,8 @@ import type { Stream } from './stream';
 import type { Activity, Coach, Settings } from './types';
 import { rideZones, type ZoneTime } from './zones';
 
-/** Modelli da provare in ordine (se uno non c'è più si passa al successivo). */
-const MODELS = ['gemini-flash-latest', 'gemini-3.6-flash', 'gemini-2.5-flash'];
+/** Modelli da provare in ordine: se uno non c'è più o ha finito la quota gratuita del giorno si passa al successivo. */
+const MODELS = ['gemini-flash-latest', 'gemini-3.6-flash', 'gemini-flash-lite-latest'];
 
 /** Uscita che vale la pena analizzare: in bici, con potenza o cardio, almeno 10 minuti. */
 export const canCoach = (a: Activity) => isBike(a) && (a.hasPower || a.hasHr) && a.movingTime >= 600;
@@ -205,8 +205,8 @@ async function generate(facts: string): Promise<Omit<Coach, 'at'>> {
       };
     } catch (e) {
       lastErr = e;
-      // modello inesistente: provo il successivo; altri errori (quota, servizio spento) li riporto subito
-      if (!/not found|404|not supported/i.test(String((e as Error)?.message ?? e))) break;
+      // modello inesistente o senza quota: provo il successivo; altri errori (servizio spento, rete) li riporto subito
+      if (!/not found|404|not supported|no longer available|quota|429|RESOURCE_EXHAUSTED/i.test(String((e as Error)?.message ?? e))) break;
     }
   }
   throw new Error(coachError(lastErr));
