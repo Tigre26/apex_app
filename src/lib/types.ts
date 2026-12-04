@@ -57,6 +57,20 @@ export interface Activity {
   importedAt: number;
   /** Ultima modifica (ms): serve a scaricare dal server solo le uscite cambiate. */
   updatedAt?: number;
+  /** Commento dell'uscita scritto da Gemini. */
+  coach?: Coach;
+}
+
+/** Analisi di un'uscita fatta da Gemini (vedi lib/coach.ts). */
+export interface Coach {
+  /** Tipo di allenamento in poche parole ("Fondo lungo", "Ripetute in soglia"...). */
+  tipo: string;
+  sintesi: string;
+  punti: string[];
+  consiglio: string;
+  /** Quando è stata fatta (ms) e con quale modello. */
+  at: number;
+  model: string;
 }
 
 export interface Settings {

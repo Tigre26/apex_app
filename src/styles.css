@@ -624,3 +624,17 @@ body.no-scroll { overflow: hidden; }
 .volume-val { font-size: 22px; fill: var(--text); font-weight: 600; }
 .volume-avg { stroke: var(--muted); stroke-dasharray: 6 5; stroke-width: 1.5; }
 .volume-avg-l { font-size: 19px; fill: var(--muted); font-weight: 600; paint-order: stroke; stroke: var(--bg); stroke-width: 4px; }
+
+/* Analisi di Gemini e zone */
+.coach-tipo { display: inline-block; font-weight: 700; font-size: .95rem; color: var(--accent); border: 1px solid var(--accent); border-radius: 999px; padding: .15rem .7rem; margin-bottom: .55rem; }
+.coach-sintesi { margin: 0 0 .6rem; line-height: 1.45; }
+.coach-punti { margin: 0 0 .6rem; padding-left: 1.15rem; line-height: 1.45; }
+.coach-punti li { margin-bottom: .3rem; }
+.coach-consiglio { margin: 0 0 .6rem; line-height: 1.45; }
+.zones-title { font-size: .95rem; margin: .4rem 0 .5rem; font-weight: 600; }
+.zones { display: grid; gap: .45rem; margin-bottom: .9rem; }
+.zone-row { display: grid; grid-template-columns: minmax(9.5rem, 38%) 1fr 5.6rem; align-items: center; gap: .6rem; font-size: .88rem; }
+.zone-l { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.zone-bar { height: 12px; background: var(--bg2); border-radius: 6px; overflow: hidden; }
+.zone-bar i { display: block; height: 100%; border-radius: 6px; }
+.zone-v { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }

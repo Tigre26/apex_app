@@ -4,6 +4,7 @@ import { useUser } from '../auth';
 import { runImport, type ImportProgress } from '../lib/importer';
 import { GarminSyncCard } from '../components/GarminSync';
 import { scanNewRides } from '../lib/segments';
+import { coachNewRides } from '../lib/coach';
 
 export function ImportPage() {
   const user = useUser();
@@ -36,7 +37,7 @@ export function ImportPage() {
     } finally {
       setRunning(false);
       // uscite nuove: aggiorno subito le classifiche dei segmenti
-      if (imported > 0) scanNewRides(user.uid).catch(() => {});
+      if (imported > 0) scanNewRides(user.uid).catch(() => {}).finally(() => coachNewRides(user.uid));
     }
   }
 

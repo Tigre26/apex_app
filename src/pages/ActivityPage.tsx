@@ -13,6 +13,7 @@ import { effortsForActivity, type ActivityEffort } from '../lib/segments';
 import { ActivityChart, type Range, type XMode } from '../components/ActivityChart';
 import { ActivityMap, type MapHandle } from '../components/ActivityMap';
 import { BikePicker } from '../components/Bikes';
+import { CoachSection, ZonesSection } from '../components/Coach';
 import { CHART_COLORS, ScrubChart, type ChartSeries } from '../components/ScrubChart';
 import { StaticMap } from '../components/StaticMap';
 import { useSettings } from '../settings';
@@ -105,9 +106,11 @@ export function ActivityPage() {
 
       {stream && derived ? (
         <>
+          <CoachSection act={act} stream={stream} onChange={setAct} />
           <ActivitySegments act={act} stream={stream} onPick={showOnMap} />
           <LapsSection act={act} stream={stream} derived={derived} onPick={setSelection} />
           <Sections act={act} stream={stream} derived={derived} onScrub={hover} />
+          <ZonesSection stream={stream} derived={derived} />
           {act.hasPower && act.powerCurve && <ActivityPowerCurve act={act} />}
           <Analysis act={act} stream={stream} derived={derived} selection={selection} setSelection={setSelection} onHover={hover} />
           <OtherStats act={act} />

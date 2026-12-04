@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useUser } from '../auth';
 import { garminConfigured, getGarminMeta, syncGarmin, type GarminProgress } from '../lib/garmin';
 import { scanNewRides } from '../lib/segments';
+import { coachNewRides } from '../lib/coach';
 
 /** Pannello "Garmin Connect" nella pagina Importa. */
 export function GarminSyncCard() {
@@ -42,7 +43,7 @@ export function GarminSyncCard() {
     abortRef.current = ac;
     try {
       const p = await syncGarmin(user.uid, mode, setProg, ac.signal);
-      if (p.imported > 0) scanNewRides(user.uid).catch(() => {});
+      if (p.imported > 0) scanNewRides(user.uid).catch(() => {}).finally(() => coachNewRides(user.uid));
     } catch (e) {
       setFatal((e as Error).message);
     } finally {
