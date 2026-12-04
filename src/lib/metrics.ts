@@ -105,10 +105,56 @@ export function derive(s: Stream): Derived {
   }
   const d: Derived = { mt, w, moving };
   if (s.alt) {
-    d.altS = smooth(s.alt, 3);
+    // quota "a gradini" (vecchi dispositivi, export Strava): prima la raccordo, poi la smusso
+    d.altS = smooth(s.dist ? destair(s.dist, s.alt) : s.alt, 3);
     if (s.dist) d.grade = gradeOf(s.dist, d.altS, GRADE_WINDOW_M);
   }
   return d;
+}
+
+/**
+ * Toglie i "gradini" della quota: alcuni dispositivi tengono la quota ferma per centinaia di metri e poi la
+ * fanno saltare di colpo, e la pendenza risulta 0 con dei picchi. Ogni tratto a quota costante diventa un punto
+ * a metà del tratto, e fra un punto e l'altro la quota sale (o scende) in modo lineare con la distanza.
+ * Con una quota normale (che cambia a ogni campione) il risultato è praticamente uguale all'originale.
+ */
+export function destair(dist: Float64Array, alt: Float64Array): Float64Array {
+  const n = alt.length;
+  const ax: number[] = [];
+  const ay: number[] = [];
+  let i = 0;
+  while (i < n) {
+    if (!isNum(alt[i]) || !isNum(dist[i])) {
+      i++;
+      continue;
+    }
+    let j = i;
+    while (j + 1 < n && alt[j + 1] === alt[i] && isNum(dist[j + 1])) j++;
+    const mid = (dist[i] + dist[j]) / 2;
+    if (!ax.length || mid > ax[ax.length - 1]) {
+      ax.push(mid);
+      ay.push(alt[i]);
+    }
+    i = j + 1;
+  }
+  if (ax.length < 2) return alt;
+  const out = new Float64Array(n);
+  let k = 0;
+  for (let q = 0; q < n; q++) {
+    const x = dist[q];
+    if (!isNum(x)) {
+      out[q] = alt[q];
+      continue;
+    }
+    while (k < ax.length - 2 && ax[k + 1] < x) k++;
+    if (x <= ax[0]) out[q] = ay[0];
+    else if (x >= ax[ax.length - 1]) out[q] = ay[ay.length - 1];
+    else {
+      const f = (x - ax[k]) / (ax[k + 1] - ax[k]);
+      out[q] = ay[k] + f * (ay[k + 1] - ay[k]);
+    }
+  }
+  return out;
 }
 
 export function gradeOf(dist: Float64Array, alt: Float64Array, window: number): Float64Array {
