@@ -638,3 +638,32 @@ body.no-scroll { overflow: hidden; }
 .zone-bar { height: 12px; background: var(--bg2); border-radius: 6px; overflow: hidden; }
 .zone-bar i { display: block; height: 100%; border-radius: 6px; }
 .zone-v { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* Diario di manutenzione */
+.bike-log { border-top: 1px solid var(--line-soft); padding-top: .5rem; display: flex; flex-direction: column; gap: .55rem; }
+.bike-log-toggle { display: flex; justify-content: space-between; align-items: center; width: 100%; background: none; border: 0; color: var(--text); font: inherit; font-weight: 600; padding: .2rem 0; cursor: pointer; text-align: left; }
+.log-title { margin: .3rem 0 0; font-size: .82rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.log-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .5rem; }
+.log-list li { border-left: 3px solid var(--line); padding: .1rem 0 .1rem .6rem; }
+.log-list li.planned { border-left-color: var(--accent); }
+.log-list li.soon { border-left-color: var(--accent2); }
+.log-list li.late { border-left-color: var(--danger); }
+.log-when { display: flex; gap: .7rem; font-size: .8rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.log-list li.late .log-when { color: var(--danger); }
+.log-text { white-space: pre-wrap; line-height: 1.4; margin: .1rem 0 .25rem; }
+.log-actions { display: flex; gap: .35rem; }
+.maint-form textarea { font: inherit; color: var(--text); background: var(--bg2); border: 1px solid var(--line); border-radius: 8px; padding: .45rem .6rem; resize: vertical; }
+
+/* Campanella delle manutenzioni */
+.bell { position: relative; display: flex; align-items: center; }
+.bell-btn { position: relative; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; border: 0; background: none; color: var(--muted); cursor: pointer; }
+.bell-btn:hover { background: var(--card); color: var(--text); }
+.bell-badge { position: absolute; top: 2px; right: 1px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 999px; background: var(--accent2); color: #111; font-size: .7rem; font-weight: 700; line-height: 17px; text-align: center; }
+.bell-badge.late { background: var(--danger); color: #fff; }
+.bell-menu { position: absolute; top: calc(100% + 6px); left: -40px; width: min(320px, calc(100vw - 1.5rem)); z-index: 2000; margin: 0; display: flex; flex-direction: column; gap: .55rem; box-shadow: 0 10px 30px rgba(0, 0, 0, .35); }
+.bell-menu ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: .45rem; }
+.bell-menu li { display: flex; flex-direction: column; border-left: 3px solid var(--accent2); padding-left: .55rem; font-size: .9rem; }
+.bell-menu li.late { border-left-color: var(--danger); }
+.bell-menu li.late .bell-detail { color: var(--danger); }
+.bell-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bell-menu p { margin: 0; }

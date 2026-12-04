@@ -1,5 +1,5 @@
 // Bici, km percorsi e manutenzioni.
-import type { Activity, Bike, Reminder } from './types';
+import type { Activity, Bike, LogEntry, Reminder } from './types';
 
 /** Valore di Activity.bikeId per dire "nessuna bici" (es. un'uscita in prestito o a noleggio). */
 export const NO_BIKE = 'none';
@@ -63,3 +63,59 @@ export const fromDateInput = (s: string) => {
   const [y, m, d] = s.split('-').map(Number);
   return Math.round(new Date(y, (m || 1) - 1, d || 1).getTime() / 1000);
 };
+
+/** Un lavoro programmato è da fare se mancano meno di 3 giorni o meno di 100 km (o se non ha né data né km). */
+export function plannedStatus(e: LogEntry, total: number, now = Date.now() / 1000) {
+  // giorni di calendario fra oggi e la data (0 = oggi, negativo = scaduto)
+  const day0 = (sec: number) => { const d = new Date(sec * 1000); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); };
+  const daysLeft = e.date != null ? Math.round((day0(e.date) - day0(now)) / 86400000) : null;
+  const kmLeft = e.km != null ? e.km - total : null;
+  const late = (daysLeft != null && daysLeft < 0) || (kmLeft != null && kmLeft <= 0);
+  const soon = late || (daysLeft == null && kmLeft == null) || (daysLeft != null && daysLeft <= 3) || (kmLeft != null && kmLeft <= 100);
+  return { daysLeft, kmLeft, late, soon };
+}
+
+export interface BikeAlert {
+  /** Chiave unica (per le notifiche). */
+  key: string;
+  bike: Bike;
+  name: string;
+  detail: string;
+  late: boolean;
+  /** Promemoria a km o lavoro programmato del diario. */
+  reminder?: Reminder;
+  entry?: LogEntry;
+  due?: number;
+}
+
+const kmS = (v: number) => `${Math.round(v).toLocaleString('it-IT')} km`;
+
+/** Tutto quello che c'è da fare sulle bici: promemoria a km e lavori programmati vicini o scaduti. */
+export function bikeAlerts(bikes: Bike[] | undefined, totals: Map<string, number>, now = Date.now() / 1000): BikeAlert[] {
+  const out: BikeAlert[] = [];
+  for (const d of dueReminders(bikes, totals))
+    out.push({
+      key: `r-${d.r.id}-${d.due}`,
+      bike: d.bike,
+      name: d.r.name,
+      detail: d.left > 0 ? `tra ${kmS(d.left)}` : d.left > -1 ? 'da fare adesso' : `in ritardo di ${kmS(-d.left)}`,
+      late: d.left <= 0,
+      reminder: d.r,
+      due: d.due,
+    });
+  for (const bike of bikes ?? []) {
+    if (bike.retired) continue;
+    const total = totals.get(bike.id) ?? bike.startKm;
+    for (const e of bike.log ?? []) {
+      if (!e.planned) continue;
+      const s = plannedStatus(e, total, now);
+      if (!s.soon) continue;
+      const parts: string[] = [];
+      if (s.daysLeft != null)
+        parts.push(s.daysLeft < 0 ? `scaduto da ${-s.daysLeft} g` : s.daysLeft === 0 ? 'oggi' : s.daysLeft === 1 ? 'domani' : `tra ${s.daysLeft} giorni`);
+      if (s.kmLeft != null) parts.push(s.kmLeft > 0 ? `tra ${kmS(s.kmLeft)}` : `superati di ${kmS(-s.kmLeft)}`);
+      out.push({ key: `p-${e.id}`, bike, name: e.text, detail: parts.join(' · ') || 'programmato', late: s.late, entry: e });
+    }
+  }
+  return out.sort((a, b) => Number(b.late) - Number(a.late));
+}

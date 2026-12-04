@@ -110,6 +110,23 @@ export interface Bike {
   isDefault?: boolean;
   retired?: boolean;
   reminders?: Reminder[];
+  /** Diario di manutenzione: lavori fatti e lavori programmati. */
+  log?: LogEntry[];
+}
+
+/** Voce del diario di manutenzione di una bici. */
+export interface LogEntry {
+  id: string;
+  /** Cosa è stato fatto (o cosa c'è da fare). */
+  text: string;
+  /** Data (secondi): del lavoro fatto, o entro cui farlo se programmato. */
+  date?: number;
+  /** Km della bici: quando è stato fatto, o a cui farlo se programmato. */
+  km?: number;
+  /** Lavoro programmato, ancora da fare. */
+  planned?: boolean;
+  /** Per i programmati: notifica già mandata. */
+  notified?: boolean;
 }
 
 

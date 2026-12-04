@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useUser } from '../auth';
-import { bikeTotals, dueReminders, fromDateInput, newId, NO_BIKE, reminderStatus, rideBike, toDateInput } from '../lib/bikes';
+import { bikeAlerts, bikeTotals, fromDateInput, newId, NO_BIKE, plannedStatus, reminderStatus, rideBike, toDateInput, type BikeAlert } from '../lib/bikes';
 import { ACTIVITIES_CHANGED, allActivities, updateActivity } from '../lib/db';
 import { n0 } from '../lib/format';
-import type { Activity, Bike, Reminder } from '../lib/types';
+import { useLocation } from 'react-router-dom';
+import type { Activity, Bike, LogEntry, Reminder } from '../lib/types';
 import { useSettings } from '../settings';
 
 /** Tutte le uscite, ricaricate quando cambiano (import, modifiche). */
@@ -91,6 +92,7 @@ export function BikesCard() {
             loading={!acts}
             onEdit={() => setEditing(b.id)}
             onReminders={(reminders) => patch(b.id, { reminders })}
+            onPatch={(p) => patch(b.id, p)}
           />
         ),
       )}
@@ -176,12 +178,14 @@ function BikeView({
   loading,
   onEdit,
   onReminders,
+  onPatch,
 }: {
   bike: Bike;
   total: number;
   loading: boolean;
   onEdit: () => void;
   onReminders: (r: Reminder[]) => void;
+  onPatch: (p: Partial<Bike>) => void;
 }) {
   const [adding, setAdding] = useState(false);
   const reminders = bike.reminders ?? [];
@@ -222,9 +226,12 @@ function BikeView({
                     type="button"
                     className="btn small"
                     onClick={() => {
-                      if (confirm(`Segnare "${r.name}" come fatta adesso, a ${kmFmt(total)}?`))
-                        // senza notifiedDue (Firestore non accetta campi "undefined")
-                        onReminders(reminders.map(({ notifiedDue: _n, ...x }) => (x.id === r.id ? { ...x, doneKm: Math.round(total) } : { ...x, ...(_n != null ? { notifiedDue: _n } : {}) })));
+                      if (confirm(`Segnare "${r.name}" come fatta adesso, a ${kmFmt(total)}? La trovi anche nel diario.`))
+                        onPatch({
+                          // senza notifiedDue (Firestore non accetta campi "undefined")
+                          reminders: reminders.map(({ notifiedDue: _n, ...x }) => (x.id === r.id ? { ...x, doneKm: Math.round(total) } : { ...x, ...(_n != null ? { notifiedDue: _n } : {}) })),
+                          log: [{ id: newId(), text: r.name, date: Math.round(Date.now() / 1000), km: Math.round(total) }, ...(bike.log ?? [])],
+                        });
                     }}
                   >
                     Fatta
@@ -259,6 +266,7 @@ function BikeView({
           </button>
         )
       )}
+      <BikeLog bike={bike} total={total} onChange={(log) => onPatch({ log })} />
     </div>
   );
 }
@@ -351,6 +359,169 @@ function BikeIcon() {
   );
 }
 
+// ————— Diario di manutenzione —————
+
+const dateFmt = (sec: number) => new Date(sec * 1000).toLocaleDateString('it-IT', { day: 'numeric', month: 'short', year: 'numeric' });
+/** Toglie i campi vuoti (Firestore non accetta "undefined"). */
+const clean = (e: LogEntry): LogEntry => Object.fromEntries(Object.entries(e).filter(([, v]) => v !== undefined && v !== false)) as unknown as LogEntry;
+
+function BikeLog({ bike, total, onChange }: { bike: Bike; total: number; onChange: (log: LogEntry[]) => void }) {
+  const [open, setOpen] = useState(false);
+  const [form, setForm] = useState<{ entry?: LogEntry; planned: boolean } | null>(null);
+  const log = bike.log ?? [];
+  const planned = log.filter((e) => e.planned).sort((a, b) => (a.date ?? Infinity) - (b.date ?? Infinity) || (a.km ?? Infinity) - (b.km ?? Infinity));
+  const done = log.filter((e) => !e.planned).sort((a, b) => (b.date ?? 0) - (a.date ?? 0) || (b.km ?? 0) - (a.km ?? 0));
+
+  const put = (e: LogEntry) => {
+    onChange(log.some((x) => x.id === e.id) ? log.map((x) => (x.id === e.id ? clean(e) : x)) : [clean(e), ...log]);
+    setForm(null);
+  };
+  const remove = (e: LogEntry) => confirm(`Eliminare "${e.text}" dal diario?`) && onChange(log.filter((x) => x.id !== e.id));
+
+  return (
+    <div className="bike-log">
+      <button type="button" className="bike-log-toggle" onClick={() => setOpen(!open)} aria-expanded={open}>
+        <span>
+          📒 Diario di manutenzione <span className="muted">({done.length} fatte{planned.length ? `, ${planned.length} da fare` : ''})</span>
+        </span>
+        <span className="muted">{open ? '▲' : '▼'}</span>
+      </button>
+      {open && (
+        <>
+          {form ? (
+            <LogForm total={total} planned={form.planned} entry={form.entry} onSave={put} onCancel={() => setForm(null)} />
+          ) : (
+            !bike.retired && (
+              <div className="row-buttons">
+                <button type="button" className="btn small" onClick={() => setForm({ planned: false })}>
+                  + Lavoro fatto
+                </button>
+                <button type="button" className="btn small" onClick={() => setForm({ planned: true })}>
+                  + Da fare
+                </button>
+              </div>
+            )
+          )}
+          {planned.length > 0 && (
+            <>
+              <h4 className="log-title">Da fare</h4>
+              <ul className="log-list">
+                {planned.map((e) => {
+                  const st = plannedStatus(e, total);
+                  return (
+                    <li key={e.id} className={'planned' + (st.late ? ' late' : st.soon ? ' soon' : '')}>
+                      <div className="log-when">
+                        {e.date != null && <span>entro il {dateFmt(e.date)}</span>}
+                        {e.km != null && <span>a {kmFmt(e.km)}</span>}
+                        {e.date == null && e.km == null && <span>quando capita</span>}
+                      </div>
+                      <div className="log-text">{e.text}</div>
+                      <div className="log-actions">
+                        <button
+                          type="button"
+                          className="btn small"
+                          onClick={() => setForm({ planned: false, entry: { id: e.id, text: e.text, date: Math.round(Date.now() / 1000), km: Math.round(total) } })}
+                        >
+                          Fatto
+                        </button>
+                        <button type="button" className="btn small ghost" onClick={() => setForm({ planned: true, entry: e })}>
+                          Modifica
+                        </button>
+                        <button type="button" className="btn small ghost" aria-label="Elimina" onClick={() => remove(e)}>
+                          ✕
+                        </button>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            </>
+          )}
+          {done.length > 0 && (
+            <>
+              <h4 className="log-title">Fatti</h4>
+              <ul className="log-list">
+                {done.map((e) => (
+                  <li key={e.id}>
+                    <div className="log-when">
+                      {e.date != null && <span>{dateFmt(e.date)}</span>}
+                      {e.km != null && <span>{kmFmt(e.km)}</span>}
+                    </div>
+                    <div className="log-text">{e.text}</div>
+                    <div className="log-actions">
+                      <button type="button" className="btn small ghost" onClick={() => setForm({ planned: false, entry: e })}>
+                        Modifica
+                      </button>
+                      <button type="button" className="btn small ghost" aria-label="Elimina" onClick={() => remove(e)}>
+                        ✕
+                      </button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          {!log.length && !form && <p className="muted section-hint">Ancora vuoto: segna qui i lavori fatti sulla bici e quelli da fare.</p>}
+        </>
+      )}
+    </div>
+  );
+}
+
+function LogForm({ total, planned, entry, onSave, onCancel }: { total: number; planned: boolean; entry?: LogEntry; onSave: (e: LogEntry) => void; onCancel: () => void }) {
+  const [text, setText] = useState(entry?.text ?? '');
+  const [date, setDate] = useState(entry?.date != null ? toDateInput(entry.date) : planned ? '' : toDateInput(Date.now() / 1000));
+  const [km, setKm] = useState(entry?.km != null ? String(entry.km) : planned ? '' : String(Math.round(total)));
+  const kmV = km.trim() ? num(km) : undefined;
+  const valid = text.trim() && (kmV === undefined || Number.isFinite(kmV)) && (planned || date);
+  return (
+    <form
+      className="maint-form form"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!valid) return;
+        onSave({
+          id: entry?.id ?? newId(),
+          text: text.trim(),
+          date: date ? fromDateInput(date) : undefined,
+          km: kmV !== undefined ? Math.round(kmV) : undefined,
+          planned: planned || undefined,
+        });
+      }}
+    >
+      <b>{planned ? 'Lavoro da fare' : 'Lavoro fatto'}</b>
+      <label>
+        {planned ? 'Cosa devi fare' : 'Cosa hai fatto'}
+        <textarea
+          autoFocus
+          rows={3}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          placeholder={planned ? 'es. Cambiare pastiglie anteriori' : 'es. Cambiata catena e cassetta 11-30, pulita la trasmissione'}
+          maxLength={1000}
+        />
+      </label>
+      <label>
+        {planned ? 'Entro il (facoltativo)' : 'Data'}
+        <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+      </label>
+      <label>
+        {planned ? 'A quanti km della bici (facoltativo)' : 'Km della bici'}
+        <input inputMode="numeric" value={km} onChange={(e) => setKm(e.target.value)} placeholder={planned ? `adesso ne ha ${n0(total)}` : ''} />
+      </label>
+      {planned && <p className="muted section-hint">Quando mancano 3 giorni o 100 km compare nella campanella in alto.</p>}
+      <div className="row-buttons">
+        <button className="btn primary" disabled={!valid}>
+          Salva
+        </button>
+        <button type="button" className="btn ghost" onClick={onCancel}>
+          Annulla
+        </button>
+      </div>
+    </form>
+  );
+}
+
 // ————— Avvisi —————
 
 async function notify(title: string, body: string, tag: string) {
@@ -371,44 +542,98 @@ async function notify(title: string, body: string, tag: string) {
   }
 }
 
-/** Controlla le manutenzioni quando arrivano uscite nuove: notifica una volta per scadenza. */
+/** Le cose da fare sulle bici, aggiornate quando cambiano uscite o impostazioni. */
+function useBikeAlerts(): BikeAlert[] {
+  const { settings } = useSettings();
+  const acts = useActivities();
+  return useMemo(() => (acts ? bikeAlerts(settings.bikes, bikeTotals(settings.bikes, acts)) : []), [acts, settings.bikes]);
+}
+
+/** Notifica una volta sola ogni manutenzione scaduta e ogni lavoro programmato in arrivo. */
 export function MaintenanceWatcher() {
   const { settings, save } = useSettings();
-  const acts = useActivities();
+  const alerts = useBikeAlerts();
   const bikes = settings.bikes;
   useEffect(() => {
-    if (!acts || !bikes?.length) return;
-    const totals = bikeTotals(bikes, acts);
-    const fresh = dueReminders(bikes, totals).filter((d) => d.left <= 0 && d.r.notifiedDue !== d.due);
+    if (!bikes?.length) return;
+    const fresh = alerts.filter((a) => (a.reminder ? a.late && a.reminder.notifiedDue !== a.due : a.entry && !a.entry.notified));
     if (!fresh.length) return;
-    for (const d of fresh) notify(`Manutenzione: ${d.r.name}`, `${d.bike.name}: ${leftLabel(d.left)} (ogni ${kmFmt(d.r.everyKm)}).`, `maint-${d.r.id}-${d.due}`);
-    const ids = new Map(fresh.map((d) => [d.r.id, d.due]));
+    for (const a of fresh) notify(`Manutenzione: ${a.name}`, `${a.bike.name}: ${a.detail}.`, a.key);
+    const rem = new Map(fresh.filter((a) => a.reminder).map((a) => [a.reminder!.id, a.due!]));
+    const ent = new Set(fresh.filter((a) => a.entry).map((a) => a.entry!.id));
     save({
       bikes: bikes.map((b) => ({
         ...b,
-        reminders: (b.reminders ?? []).map((r) => (ids.has(r.id) ? { ...r, notifiedDue: ids.get(r.id) } : r)),
+        reminders: (b.reminders ?? []).map((r) => (rem.has(r.id) ? { ...r, notifiedDue: rem.get(r.id) } : r)),
+        ...(b.log ? { log: b.log.map((e) => (ent.has(e.id) ? { ...e, notified: true } : e)) } : {}),
       })),
     }).catch(() => {});
-  }, [acts, bikes, save]);
+  }, [alerts, bikes, save]);
   return null;
 }
 
 /** Riquadro nella home con le manutenzioni scadute o vicine. */
 export function MaintenanceBanner() {
-  const { settings } = useSettings();
-  const acts = useActivities();
-  const due = useMemo(() => (acts ? dueReminders(settings.bikes, bikeTotals(settings.bikes, acts)) : []), [acts, settings.bikes]);
-  if (!due.length) return null;
+  const alerts = useBikeAlerts();
+  if (!alerts.length) return null;
   return (
     <Link to="/impostazioni#bici" className="maint-banner card">
       <b>🔧 Manutenzioni</b>
       <ul>
-        {due.slice(0, 4).map((d) => (
-          <li key={d.r.id} className={d.left <= 0 ? 'late' : 'soon'}>
-            {d.r.name} · {d.bike.name}: {leftLabel(d.left)}
+        {alerts.slice(0, 4).map((a) => (
+          <li key={a.key} className={a.late ? 'late' : 'soon'}>
+            {a.name} · {a.bike.name}: {a.detail}
           </li>
         ))}
       </ul>
     </Link>
+  );
+}
+
+/** Campanella in alto, vicino al logo: quante manutenzioni ci sono da fare, e l'elenco. */
+export function MaintenanceBell() {
+  const alerts = useBikeAlerts();
+  const [open, setOpen] = useState(false);
+  const loc = useLocation();
+  useEffect(() => setOpen(false), [loc.pathname, loc.hash]);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: Event) => !(e.target as HTMLElement).closest('.bell') && setOpen(false);
+    document.addEventListener('pointerdown', close);
+    return () => document.removeEventListener('pointerdown', close);
+  }, [open]);
+  const late = alerts.some((a) => a.late);
+  return (
+    <div className="bell">
+      <button type="button" className="bell-btn" onClick={() => setOpen(!open)} aria-label={`Avvisi: ${alerts.length}`} aria-expanded={open}>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+          <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+        </svg>
+        {alerts.length > 0 && <span className={'bell-badge' + (late ? ' late' : '')}>{alerts.length}</span>}
+      </button>
+      {open && (
+        <div className="bell-menu card">
+          <b>Manutenzioni</b>
+          {alerts.length ? (
+            <ul>
+              {alerts.map((a) => (
+                <li key={a.key} className={a.late ? 'late' : 'soon'}>
+                  <span className="bell-name">{a.name}</span>
+                  <span className="muted">
+                    {a.bike.name} · <span className="bell-detail">{a.detail}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="muted">Niente da fare per ora.</p>
+          )}
+          <Link to="/impostazioni#bici" className="btn small wide">
+            Apri le bici
+          </Link>
+        </div>
+      )}
+    </div>
   );
 }

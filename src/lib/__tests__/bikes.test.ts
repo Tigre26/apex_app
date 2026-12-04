@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bikeTotals, dueReminders, NO_BIKE, rideBike } from '../bikes';
+import { bikeAlerts, bikeTotals, dueReminders, NO_BIKE, rideBike } from '../bikes';
 import type { Activity, Bike } from '../types';
 
 const day = 86400;
@@ -38,5 +38,28 @@ describe('bici', () => {
     expect(d).toHaveLength(1);
     expect(d[0].due).toBe(7000);
     expect(d[0].left).toBe(50);
+  });
+});
+
+describe('diario e avvisi', () => {
+  const now = 100 * day;
+  const bike: Bike = {
+    id: 'b',
+    name: 'Corsa',
+    startKm: 1000,
+    since: 0,
+    log: [
+      { id: 'fatto', text: 'Catena', date: 90 * day, km: 950 },
+      { id: 'domani', text: 'Pastiglie', date: now + day / 2, planned: true },
+      { id: 'lontano', text: 'Tagliando', date: now + 30 * day, planned: true },
+      { id: 'km', text: 'Gomme', km: 1050, planned: true },
+      { id: 'scaduto', text: 'Cavi', km: 900, planned: true },
+    ],
+  };
+  it('mostra solo i lavori programmati vicini o scaduti', () => {
+    const a = bikeAlerts([bike], new Map([['b', 1000]]), now);
+    expect(a.map((x) => x.entry?.id)).toEqual(['scaduto', 'domani', 'km']);
+    expect(a[0].late).toBe(true);
+    expect(a.find((x) => x.entry?.id === 'domani')!.detail).toBe('oggi');
   });
 });

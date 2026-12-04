@@ -8,7 +8,7 @@ import { DeniedPage } from './pages/DeniedPage';
 import { ActivitiesPage } from './pages/ActivitiesPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { Logo } from './components/Logo';
-import { MaintenanceWatcher } from './components/Bikes';
+import { MaintenanceBell, MaintenanceWatcher } from './components/Bikes';
 
 const ActivityPage = lazy(() => import('./pages/ActivityPage').then((m) => ({ default: m.ActivityPage })));
 const SegmentsPage = lazy(() => import('./pages/SegmentsPage').then((m) => ({ default: m.SegmentsPage })));
@@ -48,6 +48,7 @@ export function App() {
             <Logo size={26} />
             <span>Apex</span>
           </NavLink>
+          <MaintenanceBell />
           <nav>
             <NavLink to="/" end>
               Uscite
