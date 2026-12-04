@@ -442,7 +442,7 @@ function EffortAnalysis({ seg, effort, rank }: { seg: Segment; effort: Effort; r
     if (s.cad)
       out.push({ key: 'cad', label: 'Cadenza', unit: 'rpm', color: CHART_COLORS.cad, values: smoothTime(s.t, s.cad, 3), fmt: n0, avg: effort.avgCad, zero: true });
     if (d.grade)
-      out.push({ key: 'grade', label: 'Pendenza', unit: '%', color: CHART_COLORS.grade, values: d.grade, fmt: n1, fill: true, avg: seg.avgGrade });
+      out.push({ key: 'grade', label: 'Pendenza', unit: '%', color: CHART_COLORS.grade, values: d.grade, shape: d.altS, fmt: n1, fill: true, avg: seg.avgGrade });
     return out;
   }, [data, effort, seg]);
 

@@ -9,6 +9,8 @@ export interface ChartSeries {
   /** Stesso numero di campioni di x. */
   values: Float64Array;
   fmt: (v: number) => string;
+  /** Forma da disegnare, se diversa dal valore mostrato (es. la quota sotto il valore della pendenza). */
+  shape?: Float64Array;
   /** Area piena (es. altimetria). */
   fill?: boolean;
   /** Linea tratteggiata della media. */
@@ -61,10 +63,11 @@ export function ScrubChart({ x, xFmt, from = 0, to = x.length - 1, series, panel
     if (W <= 0) return [];
     const cols = Math.max(2, Math.round(W / 1.5));
     return series.map((s) => {
+      const dv = s.shape ?? s.values;
       let lo = Infinity;
       let hi = -Infinity;
       for (let i = from; i <= to; i++) {
-        const v = s.values[i];
+        const v = dv[i];
         if (Number.isFinite(v)) {
           if (v < lo) lo = v;
           if (v > hi) hi = v;
@@ -84,8 +87,8 @@ export function ScrubChart({ x, xFmt, from = 0, to = x.length - 1, series, panel
         let n = 0;
         let xs = 0;
         while (i <= to && (x[i] <= edge || c === cols - 1)) {
-          if (Number.isFinite(s.values[i])) {
-            sum += s.values[i];
+          if (Number.isFinite(dv[i])) {
+            sum += dv[i];
             n++;
             xs += x[i];
           }
@@ -157,16 +160,18 @@ export function ScrubChart({ x, xFmt, from = 0, to = x.length - 1, series, panel
             const hasAvg = p.s.avg != null && Number.isFinite(p.s.avg);
             const showAvg = atStart && hasAvg;
             const v = showAvg ? p.s.avg! : p.s.values[cur];
+            // altezza del pallino: sulla forma disegnata, se c'è
+            const dotV = p.s.shape ? p.s.shape[cur] : v;
             const mid = top + panelHeight / 2;
             return (
               <g key={p.s.key}>
                 {k > 0 && <line x1={0} x2={width} y1={top} y2={top} className="sc-sep" />}
                 {area && <path d={area} fill={p.s.color} fillOpacity={0.35} />}
                 <path d={line} fill="none" stroke={p.s.color} strokeWidth={p.s.fill ? 1.5 : 1.6} strokeLinejoin="round" />
-                {p.s.avg != null && Number.isFinite(p.s.avg) && (
+                {!p.s.shape && p.s.avg != null && Number.isFinite(p.s.avg) && (
                   <line x1={GUTTER} x2={GUTTER + W} y1={y(p.s.avg)} y2={y(p.s.avg)} stroke={p.s.color} strokeDasharray="4 4" strokeOpacity={0.8} />
                 )}
-                {Number.isFinite(v) && <circle cx={cx} cy={y(v)} r={4.5} fill={p.s.color} stroke="#000" strokeWidth={1} />}
+                {Number.isFinite(dotV) && <circle cx={cx} cy={y(dotV)} r={4.5} fill={p.s.color} stroke="#000" strokeWidth={1} />}
                 <text x={8} y={mid + 2} className="sc-val">
                   {Number.isFinite(v) ? p.s.fmt(v) : '–'}
                 </text>
