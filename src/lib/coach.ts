@@ -40,18 +40,25 @@ function idxAt(s: Stream, sec: number) {
   return lo;
 }
 
-/** Andamento dell'uscita a blocchi di tempo in movimento (per riconoscere ripetute, salite, calo finale). */
+/** Terreno di un campione: salita, pianura o discesa (soglia ±2%). */
+type Terrain = 'salita' | 'pianura' | 'discesa';
+const terrainOf = (g: number): Terrain => (g >= 2 ? 'salita' : g <= -2 ? 'discesa' : 'pianura');
+
+/** Andamento dell'uscita a blocchi di tempo in movimento (per riconoscere ripetute, salite, discese, calo finale). */
 function profile(s: Stream, d: Derived, moving: number) {
   const bin = Math.max(60, Math.ceil(moving / 45 / 60) * 60);
-  const rows: { p: number; pw: number; h: number; hw: number; alt: number; g: number; gw: number }[] = [];
+  type Row = { p: number; pw: number; h: number; hw: number; alt: number; g: number; gw: number; up: number; down: number; coast: number; mov: number };
+  const rows: Row[] = [];
   for (let i = 1; i < s.n; i++) {
     if (!d.moving[i]) continue;
     const k = Math.floor(d.mt[i] / bin);
-    const r = (rows[k] ??= { p: 0, pw: 0, h: 0, hw: 0, alt: NaN, g: 0, gw: 0 });
+    const r = (rows[k] ??= { p: 0, pw: 0, h: 0, hw: 0, alt: NaN, g: 0, gw: 0, up: 0, down: 0, coast: 0, mov: 0 });
     const w = d.w[i];
+    r.mov += w;
     if (s.pow) {
       r.p += s.pow[i] * w;
       r.pw += w;
+      if (!(s.pow[i] > 0)) r.coast += w;
     }
     if (s.hr && s.hr[i] > 0) {
       r.h += s.hr[i] * w;
@@ -61,22 +68,67 @@ function profile(s: Stream, d: Derived, moving: number) {
       r.g += d.grade[i] * w;
       r.gw += w;
     }
-    if (d.altS) r.alt = d.altS[i];
+    if (d.altS) {
+      const da = d.altS[i] - d.altS[i - 1];
+      if (Number.isFinite(da)) {
+        if (da > 0) r.up += da;
+        else r.down -= da;
+      }
+      r.alt = d.altS[i];
+    }
   }
   const lines = rows
     .map((r, k) => {
       if (!r) return null;
       const parts = [];
+      if (r.gw) parts.push(terrainOf(r.g / r.gw), `pendenza ${(r.g / r.gw).toFixed(1)}%`);
+      if (d.altS) parts.push(`+${r0(r.up)}/-${r0(r.down)} m`, `quota ${r0(r.alt)} m`);
       if (r.pw) parts.push(`${r0(r.p / r.pw)} W`);
+      if (r.pw && r.mov) parts.push(`${pct(r.coast / r.mov)} senza pedalare`);
       if (r.hw) parts.push(`${r0(r.h / r.hw)} bpm`);
-      if (r.gw) parts.push(`pendenza ${(r.g / r.gw).toFixed(1)}%`);
       return `${(k * bin) / 60}-${((k + 1) * bin) / 60}': ${parts.join(', ')}`;
     })
     .filter(Boolean);
   return `Andamento a blocchi di ${bin / 60} minuti di movimento:\n${lines.join('\n')}`;
 }
 
-/** Deriva cardiaca: rapporto potenza/cardio nella prima e nella seconda metà. */
+/** Potenza e cardio per tipo di terreno, nella prima e nella seconda metà: così si confronta salita con salita e pianura con pianura. */
+function terrainSplit(s: Stream, d: Derived) {
+  if (!d.grade || (!s.pow && !s.hr)) return null;
+  const total = d.mt[s.n - 1];
+  const acc: Record<string, { t: number; p: number; pw: number; h: number; hw: number }> = {};
+  for (let i = 1; i < s.n; i++) {
+    if (!d.moving[i] || !Number.isFinite(d.grade[i])) continue;
+    const key = `${terrainOf(d.grade[i])}|${d.mt[i] < total / 2 ? 1 : 2}`;
+    const x = (acc[key] ??= { t: 0, p: 0, pw: 0, h: 0, hw: 0 });
+    const w = d.w[i];
+    x.t += w;
+    if (s.pow) {
+      x.p += s.pow[i] * w;
+      x.pw += w;
+    }
+    if (s.hr && s.hr[i] > 0) {
+      x.h += s.hr[i] * w;
+      x.hw += w;
+    }
+  }
+  const lines: string[] = [];
+  for (const ter of ['salita', 'pianura', 'discesa'] as Terrain[]) {
+    const halves = [1, 2].map((h) => {
+      const label = h === 1 ? 'prima metà' : 'seconda metà';
+      const x = acc[`${ter}|${h}`];
+      if (!x || x.t < 60) return `${label}: quasi niente`;
+      const parts = [min(x.t)];
+      if (x.pw) parts.push(`${r0(x.p / x.pw)} W`);
+      if (x.hw) parts.push(`${r0(x.h / x.hw)} bpm`);
+      return `${label} ${parts.join(', ')}`;
+    });
+    lines.push(`- ${ter[0].toUpperCase()}${ter.slice(1)}: ${halves.join(' | ')}`);
+  }
+  return `Potenza e cardio per terreno (salita ≥2%, discesa ≤-2%), prima e seconda metà del tempo in movimento:\n${lines.join('\n')}`;
+}
+
+/** Deriva cardiaca: rapporto potenza/cardio nella prima e nella seconda metà, escluse le discese (lì non si spinge e il confronto sarebbe falsato). */
 function decoupling(s: Stream, d: Derived) {
   if (!s.pow || !s.hr) return null;
   const total = d.mt[s.n - 1];
@@ -87,12 +139,13 @@ function decoupling(s: Stream, d: Derived) {
   ];
   for (let i = 1; i < s.n; i++) {
     if (!d.moving[i] || !(s.hr[i] > 0)) continue;
+    if (d.grade && d.grade[i] <= -2) continue;
     const x = half[d.mt[i] < total / 2 ? 0 : 1];
     x.p += s.pow[i] * d.w[i];
     x.h += s.hr[i] * d.w[i];
     x.w += d.w[i];
   }
-  if (!half[0].h || !half[1].h) return null;
+  if (!half[0].h || !half[1].h || half[0].w < 600 || half[1].w < 600) return null;
   const r1 = half[0].p / half[0].h;
   const r2 = half[1].p / half[1].h;
   return ((r1 - r2) / r1) * 100;
@@ -139,7 +192,9 @@ export function rideFacts(act: Activity, s: Stream, d: Derived, st: Settings, al
   if (z.power) L.push(zonesText('Tempo nelle zone di potenza', z.power, 'W'));
   if (z.hr) L.push(zonesText('Tempo nelle zone di cardio', z.hr, 'bpm'));
   const dec = decoupling(s, d);
-  if (dec != null) L.push(`Deriva cardiaca (potenza/cardio, seconda metà rispetto alla prima): ${dec.toFixed(1)}%`);
+  if (dec != null) L.push(`Deriva cardiaca (potenza/cardio, seconda metà rispetto alla prima, discese escluse): ${dec.toFixed(1)}%`);
+  const ts = terrainSplit(s, d);
+  if (ts) L.push(ts);
   if (act.powerCurve) {
     const pc = act.powerCurve;
     const best = Object.keys(pc)
@@ -155,6 +210,7 @@ export function rideFacts(act: Activity, s: Stream, d: Derived, st: Settings, al
       const b = k + 1 < act.laps!.length ? Math.max(a, idxAt(s, act.laps![k + 1]) - 1) : s.n - 1;
       const r = rangeStats(s, d, a, b);
       const parts = [duration(r.elapsed), `${(r.distance / 1000).toFixed(1)} km`];
+      if (d.altS) parts.push(`pendenza media ${r.avgGrade.toFixed(1)}%`, `+${r0(r.elevGain)}/-${r0(r.elevLoss)} m`);
       if (s.pow) parts.push(`${r0(r.avgPower)} W medi`, `NP ${r0(r.np)} W`);
       if (s.hr) parts.push(`${r0(r.avgHr)} bpm`);
       return `Giro ${k + 1}: ${parts.join(', ')}`;
@@ -172,6 +228,11 @@ Scrivi in italiano, in modo semplice e diretto, dando del tu al ciclista. Non in
 - "sintesi": 2-3 frasi su cosa è stato fatto e con che intensità.
 - "punti": da 3 a 5 osservazioni brevi e concrete (zone in cui è stato più tempo, ripetute o salite riconosciute con i loro numeri, gestione dello sforzo, deriva cardiaca, cadenza, confronto col carico dei giorni prima).
 - "consiglio": 1-2 frasi su cosa fare nei prossimi giorni (recupero o prossimo allenamento).
+
+IMPORTANTE, IL TERRENO: prima di giudicare la potenza guarda sempre pendenza e dislivello di quel tratto.
+In discesa, e spesso in pianura dopo una salita, è normale che i watt calino molto (si spinge poco o si smette di pedalare): NON è stanchezza né calo di forma.
+Non dire mai che il ciclista cala o è affaticato nel finale se nel finale c'è discesa o meno salita: confronta solo tratti con terreno simile
+(salita con salita, pianura con pianura) usando la tabella "per terreno". Parla di affaticamento solo se, a parità di terreno, la potenza scende o il cardio sale.
 
 DATI DELL'USCITA
 `;
