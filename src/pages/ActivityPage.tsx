@@ -290,11 +290,62 @@ function ActivityPowerCurve({ act }: { act: Activity }) {
   return (
     <Section title="Curva di potenza">
       <PowerCurve lines={lines} pct={others ? { of: 'ride', vs: 'all' } : undefined} />
+      <FtpFromRide act={act} />
       <p className="muted section-hint">
         Per ogni durata, la migliore potenza media di questa uscita e i tuoi migliori di sempre, delle ultime 8 settimane e di
         quest'anno. La colonna % confronta l'uscita con il migliore di sempre.
       </p>
     </Section>
+  );
+}
+
+/** Calcolo della FTP dal miglior 8 minuti (CP8) dell'uscita: solo premendo il pulsante, e la FTP si cambia solo se confermi. */
+function FtpFromRide({ act }: { act: Activity }) {
+  const { settings, save } = useSettings();
+  const [res, setRes] = useState<{ cp8: number; ftp: number } | null>(null);
+  const [saved, setSaved] = useState(false);
+  const cp8 = act.powerCurve?.['480'];
+  if (!isBike(act)) return null;
+  if (!cp8)
+    return (
+      <p className="muted section-hint">
+        {act.movingTime < 480 ? "Uscita troppo corta per il calcolo della FTP dagli 8 minuti." : "Il miglior 8 minuti di quest'uscita non è ancora calcolato: reimportala per poter stimare la FTP."}
+      </p>
+    );
+  const cur = settings.ftp;
+  return (
+    <div className="ftp-calc">
+      {!res ? (
+        <button type="button" className="btn" onClick={() => { setSaved(false); setRes({ cp8, ftp: Math.round(cp8 * 0.9) }); }}>
+          Calcola la FTP da quest'uscita
+        </button>
+      ) : saved ? (
+        <p>✓ FTP aggiornata a <b>{res.ftp} W</b>: la usano analisi, zone e carico.</p>
+      ) : (
+        <div className="ftp-result">
+          <p>
+            Miglior 8 minuti (CP8): <b>{n0(res.cp8)} W</b> → FTP stimata <b>{res.ftp} W</b> <span className="muted">(90% del CP8)</span>
+            {cur ? <>. Adesso è {cur} W ({res.ftp >= cur ? '+' : ''}{res.ftp - cur} W).</> : '. Non hai ancora una FTP impostata.'}
+          </p>
+          <p className="muted section-hint">Vale se in quest'uscita hai fatto 8 minuti a tutta; altrimenti la stima viene più bassa del vero.</p>
+          {res.ftp === cur ? (
+            <p className="muted">È uguale alla FTP che hai già.</p>
+          ) : (
+            <p>Vuoi aggiornare la tua FTP a {res.ftp} W?</p>
+          )}
+          <div className="row-buttons">
+            {res.ftp !== cur && (
+              <button type="button" className="btn primary" onClick={async () => { await save({ ftp: res.ftp }); setSaved(true); }}>
+                Sì, aggiorna
+              </button>
+            )}
+            <button type="button" className="btn ghost" onClick={() => setRes(null)}>
+              {res.ftp === cur ? 'Chiudi' : 'No, lascia com’è'}
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
   );
 }
 

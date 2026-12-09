@@ -667,3 +667,8 @@ body.no-scroll { overflow: hidden; }
 .bell-menu li.late .bell-detail { color: var(--danger); }
 .bell-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bell-menu p { margin: 0; }
+
+/* Calcolo FTP dall'uscita */
+.ftp-calc { margin: .6rem 0 .4rem; }
+.ftp-result { border: 1px solid var(--line); border-radius: 10px; padding: .7rem .8rem; }
+.ftp-result p { margin: 0 0 .5rem; line-height: 1.4; }
