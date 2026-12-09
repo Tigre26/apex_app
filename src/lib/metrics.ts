@@ -92,13 +92,15 @@ export function derive(s: Stream): Derived {
   const w = new Float64Array(n);
   const mt = new Float64Array(n);
   const moving = new Uint8Array(n);
+  // velocità sempre a zero (rulli senza sensore di velocità): non serve a capire se si pedala
+  const spd = s.spd && s.spd.some((v) => v >= MOVING_SPEED) ? s.spd : undefined;
   for (let i = 0; i < n; i++) {
     const dt = i === 0 ? 1 : t[i] - t[i - 1];
     const gap = dt > MAX_GAP;
     w[i] = gap ? 0 : Math.max(0, dt);
     mt[i] = i === 0 ? 0 : mt[i - 1] + (gap ? 1 : Math.max(0, dt));
     let mov: boolean;
-    if (s.spd) mov = s.spd[i] >= MOVING_SPEED;
+    if (spd) mov = spd[i] >= MOVING_SPEED;
     else if (s.pow || s.cad) mov = (s.pow?.[i] ?? 0) > 0 || (s.cad?.[i] ?? 0) > 0;
     else mov = true;
     moving[i] = mov && !gap ? 1 : 0;

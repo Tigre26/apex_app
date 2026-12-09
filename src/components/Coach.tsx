@@ -5,7 +5,7 @@ import { duration } from '../lib/format';
 import type { Derived } from '../lib/metrics';
 import type { Stream } from '../lib/stream';
 import type { Activity } from '../lib/types';
-import { rideZones, type ZoneTime } from '../lib/zones';
+import { rideZones, ZONE_COLORS, type ZoneTime } from '../lib/zones';
 import { useSettings } from '../settings';
 
 /** Commento dell'uscita scritto da Gemini. */
@@ -76,8 +76,6 @@ export function CoachSection({ act, stream, onChange }: { act: Activity; stream:
     </section>
   );
 }
-
-const ZONE_COLORS = ['#8a94a6', '#3b82f6', '#22c55e', '#eab308', '#f97316', '#ef4444', '#a855f7'];
 
 function ZoneBars({ zones, unit }: { zones: ZoneTime[]; unit: string }) {
   const top = Math.max(...zones.map((z) => z.frac), 0.0001);

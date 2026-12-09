@@ -7,6 +7,7 @@ import { rangeStats, smoothTime, type Derived, type RangeStats } from '../lib/me
 import type { Stream } from '../lib/stream';
 import type { Activity } from '../lib/types';
 import { useSettings } from '../settings';
+import { HR_ZONES, POWER_ZONES, zoneBands } from '../lib/zones';
 import type { Range } from './ActivityChart';
 import { CHART_COLORS, ScrubChart, type ChartSeries } from './ScrubChart';
 
@@ -29,7 +30,8 @@ function lapRanges(s: Stream, starts: number[]): Range[] {
   const out: Range[] = [];
   for (let k = 0; k < starts.length; k++) {
     const a = idx(starts[k]);
-    const b = k + 1 < starts.length ? Math.max(a, idx(starts[k + 1]) - 1) : s.n - 1;
+    // il campione di confine chiude un giro e apre il successivo: rangeStats conta da a+1, quindi niente secondi persi
+    const b = k + 1 < starts.length ? Math.max(a, idx(starts[k + 1])) : s.n - 1;
     if (b > a) out.push({ a, b });
   }
   return out;
@@ -206,14 +208,14 @@ function LapDetail({
   const series = useMemo(() => {
     const out: ChartSeries[] = [];
     const sm = (a: Float64Array, sec: number) => smoothTime(stream.t, a, sec);
-    if (stream.pow) out.push({ key: 'pow', label: 'Potenza', unit: 'W', color: CHART_COLORS.pow, values: sm(stream.pow, 3), fmt: n0, avg: s.avgPower, zero: true });
-    if (stream.hr) out.push({ key: 'hr', label: 'FC', unit: 'bpm', color: CHART_COLORS.hr, values: sm(stream.hr, 3), fmt: n0, avg: s.avgHr });
+    if (stream.pow) out.push({ key: 'pow', label: 'Potenza', unit: 'W', color: CHART_COLORS.pow, values: sm(stream.pow, 3), fmt: n0, avg: s.avgPower, zero: true, zones: zoneBands(POWER_ZONES, settings.ftp) });
+    if (stream.hr) out.push({ key: 'hr', label: 'FC', unit: 'bpm', color: CHART_COLORS.hr, values: sm(stream.hr, 3), fmt: n0, avg: s.avgHr, zones: zoneBands(HR_ZONES, settings.maxHr) });
     if (stream.cad) out.push({ key: 'cad', label: 'Cadenza', unit: 'rpm', color: CHART_COLORS.cad, values: sm(stream.cad, 3), fmt: n0, avg: s.avgCad, zero: true });
     if (stream.spd) out.push({ key: 'spd', label: 'Velocità', unit: 'km/h', color: CHART_COLORS.spd, values: sm(stream.spd.map((v) => v * 3.6), 3), fmt: n1, avg: s.avgSpeed * 3.6, zero: true });
     const alt = derived.altS ?? stream.alt;
     if (alt) out.push({ key: 'alt', label: 'Quota', unit: 'm', color: CHART_COLORS.alt, values: alt, fmt: n0, fill: true });
     return out;
-  }, [stream, derived, s]);
+  }, [stream, derived, s, settings.ftp, settings.maxHr]);
 
   const w = settings.weightKg;
   const ftp = settings.ftp;

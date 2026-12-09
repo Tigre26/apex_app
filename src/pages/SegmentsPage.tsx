@@ -24,6 +24,8 @@ import { getActivity, loadStream } from '../lib/db';
 import { derive, smoothTime, type Derived } from '../lib/metrics';
 import type { Stream } from '../lib/stream';
 import { matches, normalize } from '../lib/search';
+import { HR_ZONES, POWER_ZONES, zoneBands } from '../lib/zones';
+import { useSettings } from '../settings';
 
 /** Ricerca nei segmenti: resta scritta tornando indietro da un segmento. */
 let segQuery = '';
@@ -400,6 +402,7 @@ const shortDate = (sec: number, tz?: number) => {
 /** Grafico di un passaggio (come "Analizza prestazione" di Strava) con medie e massime. */
 function EffortAnalysis({ seg, effort, rank }: { seg: Segment; effort: Effort; rank: number }) {
   const user = useUser();
+  const { settings } = useSettings();
   const [data, setData] = useState<{ s: Stream; d: Derived } | null>(null);
   const [err, setErr] = useState<string | null>(null);
 
@@ -427,7 +430,7 @@ function EffortAnalysis({ seg, effort, rank }: { seg: Segment; effort: Effort; r
     if (!data) return [];
     const { s, d } = data;
     const out: ChartSeries[] = [];
-    if (s.hr) out.push({ key: 'hr', label: 'FC', unit: 'bpm', color: CHART_COLORS.hr, values: smoothTime(s.t, s.hr, 3), fmt: n0, avg: effort.avgHr });
+    if (s.hr) out.push({ key: 'hr', label: 'FC', unit: 'bpm', color: CHART_COLORS.hr, values: smoothTime(s.t, s.hr, 3), fmt: n0, avg: effort.avgHr, zones: zoneBands(HR_ZONES, settings.maxHr) });
     if (s.spd)
       out.push({
         key: 'spd',
@@ -438,13 +441,13 @@ function EffortAnalysis({ seg, effort, rank }: { seg: Segment; effort: Effort; r
         fmt: n1,
         avg: effort.avgSpeed * 3.6,
       });
-    if (s.pow) out.push({ key: 'pow', label: 'Potenza', unit: 'W', color: CHART_COLORS.pow, values: smoothTime(s.t, s.pow, 3), fmt: n0, avg: effort.avgPower, zero: true });
+    if (s.pow) out.push({ key: 'pow', label: 'Potenza', unit: 'W', color: CHART_COLORS.pow, values: smoothTime(s.t, s.pow, 3), fmt: n0, avg: effort.avgPower, zero: true, zones: zoneBands(POWER_ZONES, settings.ftp) });
     if (s.cad)
       out.push({ key: 'cad', label: 'Cadenza', unit: 'rpm', color: CHART_COLORS.cad, values: smoothTime(s.t, s.cad, 3), fmt: n0, avg: effort.avgCad, zero: true });
     if (d.grade)
       out.push({ key: 'grade', label: 'Pendenza', unit: '%', color: CHART_COLORS.grade, values: d.grade, shape: d.altS, fmt: n1, fill: true, avg: seg.avgGrade });
     return out;
-  }, [data, effort, seg]);
+  }, [data, effort, seg, settings.ftp, settings.maxHr]);
 
   return (
     <section className="act-section">

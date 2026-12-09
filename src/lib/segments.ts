@@ -144,8 +144,10 @@ export function buildSegment(name: string, act: Activity, s: Stream, a: number, 
     W = Math.min(W, points[i + 1]);
     E = Math.max(E, points[i + 1]);
   }
-  const r = rangeStats(s, derive(s), a, b);
-  const dAlt = s.alt ? s.alt[b] - s.alt[a] : 0;
+  const d = derive(s);
+  const r = rangeStats(s, d, a, b);
+  const alt = d.altS ?? s.alt;
+  const dAlt = alt ? alt[b] - alt[a] : 0;
   return {
     name,
     createdAt: Date.now(),

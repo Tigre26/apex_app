@@ -24,12 +24,6 @@ export function duration(sec?: number | null): string {
   return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${m}:${pad(s)}`;
 }
 
-export function shortDuration(sec: number): string {
-  if (sec < 60) return `${sec}s`;
-  if (sec < 3600) return sec % 60 ? `${Math.floor(sec / 60)}m${sec % 60}s` : `${sec / 60} min`;
-  return sec % 3600 ? `${Math.floor(sec / 3600)}h${Math.round((sec % 3600) / 60)}m` : `${sec / 3600} h`;
-}
-
 const dateFmt = new Intl.DateTimeFormat('it-IT', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
 const dateLongFmt = new Intl.DateTimeFormat('it-IT', {
   weekday: 'long',

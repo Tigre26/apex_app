@@ -17,6 +17,7 @@ import { CoachSection, ZonesSection } from '../components/Coach';
 import { CHART_COLORS, ScrubChart, type ChartSeries } from '../components/ScrubChart';
 import { StaticMap } from '../components/StaticMap';
 import { useSettings } from '../settings';
+import { HR_ZONES, POWER_ZONES, zoneBands } from '../lib/zones';
 import { GRADE_LEGEND } from '../lib/colors';
 import { PALETTE } from '../lib/theme';
 import { PowerCurve, type CurveLine } from '../components/PowerCurve';
@@ -38,6 +39,10 @@ export function ActivityPage() {
     let alive = true;
     window.scrollTo(0, 0); // l'uscita si apre sempre dall'alto (mappa)
     setSelection(null);
+    // passando a un'altra uscita non restano i dati della precedente
+    setAct(null);
+    setStream(null);
+    setError(null);
     (async () => {
       try {
         const a = await getActivity(user.uid, id!);
@@ -73,7 +78,7 @@ export function ActivityPage() {
   };
 
   return (
-    <div className="activity-page">
+    <div className="activity-page" key={act.id}>
       <div ref={mapBoxRef} className="act-top-map">
         <BackButton className={stream || act.preview ? 'on-map' : ''} />
         {stream ? (
@@ -471,7 +476,7 @@ function Sections({ act, stream, derived, onScrub }: { act: Activity; stream: St
     <>
       {power && (
         <Section title="Potenza">
-          {chart({ key: 'pow', label: 'Potenza', unit: 'W', color: CHART_COLORS.pow, values: power, fmt: n0, avg: all.avgPower, zero: true })}
+          {chart({ key: 'pow', label: 'Potenza', unit: 'W', color: CHART_COLORS.pow, values: power, fmt: n0, avg: all.avgPower, zero: true, zones: zoneBands(POWER_ZONES, settings.ftp) })}
           <div className="stat-grid">
             <Stat v={n0(all.avgPower)} u="W" l="Media" />
             <Stat v={n0(all.maxPower)} u="W" l="Massima" />
@@ -505,7 +510,7 @@ function Sections({ act, stream, derived, onScrub }: { act: Activity; stream: St
       )}
       {hr && (
         <Section title="Frequenza cardiaca">
-          {chart({ key: 'hr', label: 'FC', unit: 'bpm', color: CHART_COLORS.hr, values: hr, fmt: n0, avg: all.avgHr })}
+          {chart({ key: 'hr', label: 'FC', unit: 'bpm', color: CHART_COLORS.hr, values: hr, fmt: n0, avg: all.avgHr, zones: zoneBands(HR_ZONES, settings.maxHr) })}
           <div className="stat-grid">
             <Stat v={n0(all.avgHr)} u="bpm" l="Media" />
             <Stat v={n0(all.maxHr)} u="bpm" l="Massima" />

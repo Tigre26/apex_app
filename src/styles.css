@@ -304,6 +304,7 @@ pre { background: var(--bg); padding: .75rem; border-radius: 8px; overflow-x: au
 .sc-val { fill: var(--text); font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .sc-unit { fill: var(--muted); font-size: 11px; }
 .sc-name { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; }
+.sc-zone { font-size: 9.5px; font-weight: 700; opacity: .9; }
 .sc-cursor { stroke: var(--cursor); stroke-width: 1.5; }
 .sc-axis { stroke: var(--line); stroke-width: 1; }
 .sc-xlabel-bg { fill: var(--chart-bg); }

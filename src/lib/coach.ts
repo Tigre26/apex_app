@@ -207,7 +207,7 @@ export function rideFacts(act: Activity, s: Stream, d: Derived, st: Settings, al
   if (act.laps && act.laps.length >= 2 && act.laps.length <= 40) {
     const rows = act.laps.map((start, k) => {
       const a = idxAt(s, start);
-      const b = k + 1 < act.laps!.length ? Math.max(a, idxAt(s, act.laps![k + 1]) - 1) : s.n - 1;
+      const b = k + 1 < act.laps!.length ? Math.max(a, idxAt(s, act.laps![k + 1])) : s.n - 1;
       const r = rangeStats(s, d, a, b);
       const parts = [duration(r.elapsed), `${(r.distance / 1000).toFixed(1)} km`];
       if (d.altS) parts.push(`pendenza media ${r.avgGrade.toFixed(1)}%`, `+${r0(r.elevGain)}/-${r0(r.elevLoss)} m`);

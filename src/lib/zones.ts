@@ -30,6 +30,28 @@ export const HR_ZONES: ZoneDef[] = [
   { k: 'Z5', name: 'Massimo', hi: Infinity },
 ];
 
+/** Colore di ogni zona (Z1 grigio ... Z7 viola), uguale nelle barre e nei grafici. */
+export const ZONE_COLORS = ['#8a94a6', '#3b82f6', '#22c55e', '#eab308', '#f97316', '#ef4444', '#a855f7'];
+
+/** Una zona in watt o bpm, da disegnare come fascia sui grafici. */
+export interface ZoneBand {
+  k: string;
+  color: string;
+  from: number;
+  to: number;
+}
+
+/** Fasce delle zone in watt o bpm (undefined se manca la FTP o la FC massima). */
+export function zoneBands(defs: ZoneDef[], ref?: number): ZoneBand[] | undefined {
+  if (!ref || !(ref > 0)) return undefined;
+  return defs.map((z, i) => ({
+    k: z.k,
+    color: ZONE_COLORS[i],
+    from: i ? defs[i - 1].hi * ref : 0,
+    to: z.hi * ref,
+  }));
+}
+
 export interface ZoneTime extends ZoneDef {
   /** Limiti in watt o bpm. */
   from: number;

@@ -1,4 +1,5 @@
 import { PALETTE } from '../lib/theme';
+import type { ZoneBand } from '../lib/zones';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 export interface ChartSeries {
@@ -17,6 +18,8 @@ export interface ChartSeries {
   avg?: number;
   /** Asse y da zero. */
   zero?: boolean;
+  /** Fasce colorate delle zone (cardio o potenza), con la linea di inizio di ogni zona. */
+  zones?: ZoneBand[];
 }
 
 interface Props {
@@ -166,7 +169,27 @@ export function ScrubChart({ x, xFmt, from = 0, to = x.length - 1, series, panel
             return (
               <g key={p.s.key}>
                 {k > 0 && <line x1={0} x2={width} y1={top} y2={top} className="sc-sep" />}
-                {area && <path d={area} fill={p.s.color} fillOpacity={0.35} />}
+                {p.s.zones?.map((z) => {
+                  // parte della zona che cade nella scala del grafico
+                  const a = Math.max(z.from, p.lo);
+                  const b = Math.min(z.to, p.hi);
+                  if (!(b > a)) return null;
+                  const yb = y(b);
+                  const ya = y(a);
+                  const lineIn = z.from > p.lo && z.from < p.hi;
+                  return (
+                    <g key={z.k}>
+                      <rect x={GUTTER} y={yb} width={W} height={ya - yb} fill={z.color} fillOpacity={0.09} />
+                      {lineIn && <line x1={GUTTER} x2={GUTTER + W} y1={ya} y2={ya} stroke={z.color} strokeOpacity={0.75} strokeWidth={1} />}
+                      {ya - yb >= 11 && (
+                        <text x={GUTTER + W - 3} y={(ya + yb) / 2 + 3.5} textAnchor="end" className="sc-zone" fill={z.color}>
+                          {z.k}
+                        </text>
+                      )}
+                    </g>
+                  );
+                })}
+                {area &&<path d={area} fill={p.s.color} fillOpacity={0.35} />}
                 <path d={line} fill="none" stroke={p.s.color} strokeWidth={p.s.fill ? 1.5 : 1.6} strokeLinejoin="round" />
                 {!p.s.shape && p.s.avg != null && Number.isFinite(p.s.avg) && (
                   <line x1={GUTTER} x2={GUTTER + W} y1={y(p.s.avg)} y2={y(p.s.avg)} stroke={p.s.color} strokeDasharray="4 4" strokeOpacity={0.8} />
