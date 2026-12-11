@@ -510,7 +510,7 @@ function Sections({ act, stream, derived, onScrub }: { act: Activity; stream: St
       )}
       {hr && (
         <Section title="Frequenza cardiaca">
-          {chart({ key: 'hr', label: 'FC', unit: 'bpm', color: CHART_COLORS.hr, values: hr, fmt: n0, avg: all.avgHr, zones: zoneBands(HR_ZONES, settings.maxHr) })}
+          {chart({ key: 'hr', label: 'FC', unit: 'bpm', color: CHART_COLORS.hr, values: hr, fmt: n0, avg: all.avgHr, zones: zoneBands(HR_ZONES, settings.maxHr), backdrop: alt ?? undefined })}
           <div className="stat-grid">
             <Stat v={n0(all.avgHr)} u="bpm" l="Media" />
             <Stat v={n0(all.maxHr)} u="bpm" l="Massima" />

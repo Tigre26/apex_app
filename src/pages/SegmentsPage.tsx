@@ -430,7 +430,7 @@ function EffortAnalysis({ seg, effort, rank }: { seg: Segment; effort: Effort; r
     if (!data) return [];
     const { s, d } = data;
     const out: ChartSeries[] = [];
-    if (s.hr) out.push({ key: 'hr', label: 'FC', unit: 'bpm', color: CHART_COLORS.hr, values: smoothTime(s.t, s.hr, 3), fmt: n0, avg: effort.avgHr, zones: zoneBands(HR_ZONES, settings.maxHr) });
+    if (s.hr) out.push({ key: 'hr', label: 'FC', unit: 'bpm', color: CHART_COLORS.hr, values: smoothTime(s.t, s.hr, 3), fmt: n0, avg: effort.avgHr, zones: zoneBands(HR_ZONES, settings.maxHr), backdrop: d.altS ?? s.alt });
     if (s.spd)
       out.push({
         key: 'spd',

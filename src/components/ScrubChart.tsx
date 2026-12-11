@@ -20,6 +20,8 @@ export interface ChartSeries {
   zero?: boolean;
   /** Fasce colorate delle zone (cardio o potenza), con la linea di inizio di ogni zona. */
   zones?: ZoneBand[];
+  /** Profilo di sfondo in grigio, con la sua scala (es. la quota dietro la FC). */
+  backdrop?: Float64Array;
 }
 
 interface Props {
@@ -65,23 +67,8 @@ export function ScrubChart({ x, xFmt, from = 0, to = x.length - 1, series, panel
   const panels = useMemo(() => {
     if (W <= 0) return [];
     const cols = Math.max(2, Math.round(W / 1.5));
-    return series.map((s) => {
-      const dv = s.shape ?? s.values;
-      let lo = Infinity;
-      let hi = -Infinity;
-      for (let i = from; i <= to; i++) {
-        const v = dv[i];
-        if (Number.isFinite(v)) {
-          if (v < lo) lo = v;
-          if (v > hi) hi = v;
-        }
-      }
-      if (!Number.isFinite(lo)) return { s, d: '', lo: 0, hi: 1 };
-      if (s.zero) lo = Math.min(0, lo);
-      const pad = (hi - lo || 1) * 0.08;
-      lo = s.zero ? lo : lo - pad;
-      hi += pad;
-      // una media per colonna di pixel
+    // una media per colonna di pixel
+    const columns = (dv: Float64Array, cols: number) => {
       const pts: [number, number][] = [];
       let i = from;
       for (let c = 0; c < cols; c++) {
@@ -99,7 +86,40 @@ export function ScrubChart({ x, xFmt, from = 0, to = x.length - 1, series, panel
         }
         if (n) pts.push([xs / n, sum / n]);
       }
-      return { s, pts, lo, hi };
+      return pts;
+    };
+    return series.map((s) => {
+      const dv = s.shape ?? s.values;
+      let lo = Infinity;
+      let hi = -Infinity;
+      for (let i = from; i <= to; i++) {
+        const v = dv[i];
+        if (Number.isFinite(v)) {
+          if (v < lo) lo = v;
+          if (v > hi) hi = v;
+        }
+      }
+      if (!Number.isFinite(lo)) return { s, d: '', lo: 0, hi: 1 };
+      if (s.zero) lo = Math.min(0, lo);
+      const pad = (hi - lo || 1) * 0.08;
+      lo = s.zero ? lo : lo - pad;
+      hi += pad;
+      const pts = columns(dv, cols);
+      // profilo di sfondo: scala propria, occupa i due terzi bassi del pannello
+      let back: { pts: [number, number][]; lo: number; hi: number } | undefined;
+      if (s.backdrop) {
+        let blo = Infinity;
+        let bhi = -Infinity;
+        for (let i = from; i <= to; i++) {
+          const v = s.backdrop[i];
+          if (Number.isFinite(v)) {
+            if (v < blo) blo = v;
+            if (v > bhi) bhi = v;
+          }
+        }
+        if (Number.isFinite(blo)) back = { pts: columns(s.backdrop, cols), lo: blo, hi: bhi };
+      }
+      return { s, pts, lo, hi, back };
     });
   }, [series, from, to, W, x, x0, x1]);
 
@@ -169,6 +189,13 @@ export function ScrubChart({ x, xFmt, from = 0, to = x.length - 1, series, panel
             return (
               <g key={p.s.key}>
                 {k > 0 && <line x1={0} x2={width} y1={top} y2={top} className="sc-sep" />}
+                {'back' in p && p.back && p.back.pts.length > 1 && (() => {
+                  const b = p.back;
+                  const by = (v: number) => top + panelHeight - ((v - b.lo) / (b.hi - b.lo || 1)) * panelHeight * 0.66;
+                  const l = b.pts.map(([xv, v], i) => `${i ? 'L' : 'M'}${px(xv).toFixed(1)},${by(v).toFixed(1)}`).join('');
+                  const d = `${l}L${px(b.pts[b.pts.length - 1][0]).toFixed(1)},${top + panelHeight}L${px(b.pts[0][0]).toFixed(1)},${top + panelHeight}Z`;
+                  return <path d={d} className="sc-backdrop" />;
+                })()}
                 {p.s.zones?.map((z) => {
                   // parte della zona che cade nella scala del grafico
                   const a = Math.max(z.from, p.lo);

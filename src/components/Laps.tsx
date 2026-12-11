@@ -209,7 +209,7 @@ function LapDetail({
     const out: ChartSeries[] = [];
     const sm = (a: Float64Array, sec: number) => smoothTime(stream.t, a, sec);
     if (stream.pow) out.push({ key: 'pow', label: 'Potenza', unit: 'W', color: CHART_COLORS.pow, values: sm(stream.pow, 3), fmt: n0, avg: s.avgPower, zero: true, zones: zoneBands(POWER_ZONES, settings.ftp) });
-    if (stream.hr) out.push({ key: 'hr', label: 'FC', unit: 'bpm', color: CHART_COLORS.hr, values: sm(stream.hr, 3), fmt: n0, avg: s.avgHr, zones: zoneBands(HR_ZONES, settings.maxHr) });
+    if (stream.hr) out.push({ key: 'hr', label: 'FC', unit: 'bpm', color: CHART_COLORS.hr, values: sm(stream.hr, 3), fmt: n0, avg: s.avgHr, zones: zoneBands(HR_ZONES, settings.maxHr), backdrop: derived.altS ?? stream.alt });
     if (stream.cad) out.push({ key: 'cad', label: 'Cadenza', unit: 'rpm', color: CHART_COLORS.cad, values: sm(stream.cad, 3), fmt: n0, avg: s.avgCad, zero: true });
     if (stream.spd) out.push({ key: 'spd', label: 'Velocità', unit: 'km/h', color: CHART_COLORS.spd, values: sm(stream.spd.map((v) => v * 3.6), 3), fmt: n1, avg: s.avgSpeed * 3.6, zero: true });
     const alt = derived.altS ?? stream.alt;
