@@ -476,7 +476,7 @@ function Sections({ act, stream, derived, onScrub }: { act: Activity; stream: St
     <>
       {power && (
         <Section title="Potenza">
-          {chart({ key: 'pow', label: 'Potenza', unit: 'W', color: CHART_COLORS.pow, values: power, fmt: n0, avg: all.avgPower, zero: true, zones: zoneBands(POWER_ZONES, settings.ftp) })}
+          {chart({ key: 'pow', label: 'Potenza', unit: 'W', color: CHART_COLORS.pow, values: power, fmt: n0, avg: all.avgPower, zero: true, zones: zoneBands(POWER_ZONES, settings.ftp), backdrop: alt ?? undefined })}
           <div className="stat-grid">
             <Stat v={n0(all.avgPower)} u="W" l="Media" />
             <Stat v={n0(all.maxPower)} u="W" l="Massima" />

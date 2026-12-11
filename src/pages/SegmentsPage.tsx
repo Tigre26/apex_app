@@ -441,7 +441,7 @@ function EffortAnalysis({ seg, effort, rank }: { seg: Segment; effort: Effort; r
         fmt: n1,
         avg: effort.avgSpeed * 3.6,
       });
-    if (s.pow) out.push({ key: 'pow', label: 'Potenza', unit: 'W', color: CHART_COLORS.pow, values: smoothTime(s.t, s.pow, 3), fmt: n0, avg: effort.avgPower, zero: true, zones: zoneBands(POWER_ZONES, settings.ftp) });
+    if (s.pow) out.push({ key: 'pow', label: 'Potenza', unit: 'W', color: CHART_COLORS.pow, values: smoothTime(s.t, s.pow, 3), fmt: n0, avg: effort.avgPower, zero: true, zones: zoneBands(POWER_ZONES, settings.ftp), backdrop: d.altS ?? s.alt });
     if (s.cad)
       out.push({ key: 'cad', label: 'Cadenza', unit: 'rpm', color: CHART_COLORS.cad, values: smoothTime(s.t, s.cad, 3), fmt: n0, avg: effort.avgCad, zero: true });
     if (d.grade)
