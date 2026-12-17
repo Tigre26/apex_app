@@ -16,6 +16,7 @@ import { BikePicker } from '../components/Bikes';
 import { CoachSection, ZonesSection } from '../components/Coach';
 import { CHART_COLORS, ScrubChart, type ChartSeries } from '../components/ScrubChart';
 import { StaticMap } from '../components/StaticMap';
+import { PhotoAlbum } from '../components/PhotoAlbum';
 import { useSettings } from '../settings';
 import { HR_ZONES, POWER_ZONES, zoneBands } from '../lib/zones';
 import { GRADE_LEGEND } from '../lib/colors';
@@ -81,11 +82,19 @@ export function ActivityPage() {
     <div className="activity-page" key={act.id}>
       <div ref={mapBoxRef} className="act-top-map">
         <BackButton className={stream || act.preview ? 'on-map' : ''} />
-        {stream ? (
-          <ActivityMap ref={mapRef} stream={stream} selection={selection} />
-        ) : act.preview ? (
-          <StaticMap preview={act.preview} />
-        ) : null}
+        <PhotoAlbum
+          activityId={act.id}
+          mapHasButton={!!stream?.lat}
+          map={(onAddPhoto) =>
+            stream ? (
+              <ActivityMap ref={mapRef} stream={stream} selection={selection} onAddPhoto={onAddPhoto} />
+            ) : act.preview ? (
+              <StaticMap preview={act.preview} />
+            ) : (
+              <div className="map map-empty">Nessun dato GPS</div>
+            )
+          }
+        />
         {selection && (
           <button className="btn small act-map-clear" onClick={() => setSelection(null)}>
             Mostra tutta l'uscita

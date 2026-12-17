@@ -14,6 +14,8 @@ export interface MapHandle {
 interface Props {
   stream: Stream;
   selection: Range | null;
+  /** Tasto "aggiungi foto" sopra i tasti dello zoom. */
+  onAddPhoto?: () => void;
 }
 
 /** I livelli di base, in ordine: il predefinito (dalle impostazioni) è quello acceso all'apertura. */
@@ -28,7 +30,12 @@ const BASE_LAYERS = () => {
   return { out, byId };
 };
 
-export const ActivityMap = forwardRef<MapHandle, Props>(function ActivityMap({ stream, selection }, ref) {
+const PHOTO_ICON =
+  '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M19.5 2.5v4M17.5 4.5h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+
+export const ActivityMap = forwardRef<MapHandle, Props>(function ActivityMap({ stream, selection, onAddPhoto }, ref) {
+  const addRef = useRef(onAddPhoto);
+  addRef.current = onAddPhoto;
   const style = useMapStyle();
   const elRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
@@ -48,6 +55,27 @@ export const ActivityMap = forwardRef<MapHandle, Props>(function ActivityMap({ s
     const map = L.map(elRef.current!, { zoomControl: false, attributionControl: true, layers: [initial] });
     // in alto a sinistra c'è il tasto Indietro
     L.control.zoom({ position: 'bottomright' }).addTo(map);
+    // in basso i controlli si impilano verso l'alto: questo finisce sopra lo zoom
+    if (addRef.current) {
+      const Photo = L.Control.extend({
+        onAdd() {
+          const bar = L.DomUtil.create('div', 'leaflet-bar map-photo-ctl');
+          const a = L.DomUtil.create('a', '', bar);
+          a.href = '#';
+          a.title = 'Aggiungi foto';
+          a.setAttribute('role', 'button');
+          a.setAttribute('aria-label', 'Aggiungi foto');
+          a.innerHTML = PHOTO_ICON;
+          L.DomEvent.disableClickPropagation(bar);
+          L.DomEvent.on(a, 'click', (e) => {
+            L.DomEvent.preventDefault(e);
+            addRef.current?.();
+          });
+          return bar;
+        },
+      });
+      new Photo({ position: 'bottomright' }).addTo(map);
+    }
     L.control.layers(layers.out, undefined, { position: 'topright' }).addTo(map);
     L.polyline(pts, { color: '#0b0d12', weight: 6, opacity: 0.55 }).addTo(map);
     const line = L.polyline(pts, { color: PALETTE.track, weight: 3.5, opacity: 0.95 }).addTo(map);

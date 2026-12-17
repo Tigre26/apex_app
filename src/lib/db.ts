@@ -20,6 +20,7 @@ import { db } from '../firebase';
 import type { Activity, Settings } from './types';
 import { decodeStream, type Stream } from './stream';
 import type { ParsedActivity } from './parseClient';
+import { deleteActivityPhotos } from './photos';
 
 /** Evento lanciato quando vengono importate uscite nuove: l'elenco si ricarica. */
 export const ACTIVITIES_CHANGED = 'apex:activities-changed';
@@ -177,6 +178,7 @@ export async function deleteActivity(uid: string, act: Activity) {
   for (let p = 0; p < act.streamParts; p++) batch.delete(streamDoc(uid, act.id, p));
   batch.delete(doc(activitiesCol(uid), act.id));
   await batch.commit();
+  await deleteActivityPhotos(uid, act.id).catch(() => {});
   patchCache(act.id, null);
 }
 
